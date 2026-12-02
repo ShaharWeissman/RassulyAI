@@ -10,6 +10,7 @@ import type {
 import { Badge, Modal } from "../components/ui";
 import ProjectData from "../components/projects/ProjectData";
 import ProjectSchedule from "../components/projects/ProjectSchedule";
+import ProjectQuality from "../components/quality/ProjectQuality";
 import { projectModules, type ProjectDestination } from "../data/navigation";
 import Costs from "../components/costs/Costs";
 import Tasks from "../components/tasks/Tasks";
@@ -169,6 +170,16 @@ export default function ProjectWorkspace({
         {module === "data" && (
           <ProjectData project={p} onSave={onProjectSave} />
         )}{" "}
+        {module === "quality" && (
+          <ProjectQuality
+            key={p.id}
+            project={p}
+            workspaceId={data.workers[0]?.id ?? ""}
+            onSave={(quality_reports) =>
+              onProjectSave({ ...p, quality_reports })
+            }
+          />
+        )}
         {module === "schedule" && (
           <ProjectSchedule
             key={p.id}

@@ -28,7 +28,26 @@ export interface Project {
   manager_tasks?: string;
   variance_items?: CostVarianceItem[];
   schedule?: ProjectSchedule;
+  quality_reports?: QualityReport[];
   transferred_from?: string;
+}
+export interface QualityReport {
+  id: string;
+  date: string;
+  location: string;
+  contractor: string;
+  responsibility: "contractor" | "other" | "unknown";
+  context: string;
+  instruction: string;
+  photos: { id: string; name: string; data: string }[];
+  findings: {
+    id: string;
+    text: string;
+    photoId: string;
+    safety: boolean;
+    selected: boolean;
+  }[];
+  actions: { id: string; text: string; selected: boolean }[];
 }
 export interface ProjectSchedule {
   workOrderDate: string;
