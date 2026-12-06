@@ -529,7 +529,7 @@ export default function App() {
                                 (item) =>
                                   item.project_id === id &&
                                   item.chapter === cost.chapter &&
-                                  item.data_source === "manual",
+                                  item.data_source !== "demo",
                               );
                               return existing
                                 ? {
@@ -543,13 +543,33 @@ export default function App() {
                             }),
                           ]
                         : d.project_costs,
-                      projects: result.items.length
-                        ? d.projects.map((project) =>
-                            project.id === id
-                              ? { ...project, variance_items: result.items }
-                              : project,
-                          )
-                        : d.projects,
+                      projects: d.projects.map((project) =>
+                        project.id === id
+                          ? {
+                              ...project,
+                              cost_workbook: {
+                                ...(project.cost_workbook ?? result.workbook),
+                                ...(result.hasSummarySheet
+                                  ? result.workbook
+                                  : {}),
+                                filename: result.workbook.filename,
+                                imported_at: result.workbook.imported_at,
+                                consultants: result.hasPlanningSheet
+                                  ? result.workbook.consultants
+                                  : (project.cost_workbook?.consultants ?? []),
+                                consultants_total:
+                                  result.hasPlanningSheet ||
+                                  result.hasSummarySheet
+                                    ? result.workbook.consultants_total
+                                    : (project.cost_workbook
+                                        ?.consultants_total ?? null),
+                              },
+                              ...(result.hasVarianceSheet
+                                ? { variance_items: result.items }
+                                : {}),
+                            }
+                          : project,
+                      ),
                     }));
                     notify("קובץ העלויות נקלט בפרויקט");
                   }}

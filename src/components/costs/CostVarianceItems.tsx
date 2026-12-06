@@ -24,7 +24,7 @@ export default function CostVarianceItems({
   const [filter, setFilter] = useState("");
   const visible = items.filter((item) => !filter || item.approval === filter);
   const total = (rows: CostVarianceItem[]) =>
-    rows.reduce((sum, row) => sum + row.amount, 0);
+    rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
   const current = editing === "new" ? undefined : editing;
   return (
     <section className="panel">
@@ -81,16 +81,21 @@ export default function CostVarianceItems({
           <tr key={item.id}>
             <th scope="row">{item.code || "—"}</th>
             <td>{item.chapter || "—"}</td>
-            <td>{item.description}</td>
+            <td>
+              {item.description}
+              {item.amount === null && (
+                <small className="cell-sub">טרם תומחר</small>
+              )}
+            </td>
             <td className="money variance-plus">
-              {item.amount > 0 ? (
+              {item.amount !== null && item.amount > 0 ? (
                 <bdi>{currency.format(item.amount)}</bdi>
               ) : (
                 "—"
               )}
             </td>
             <td className="money variance-minus">
-              {item.amount < 0 ? (
+              {item.amount !== null && item.amount < 0 ? (
                 <bdi>{currency.format(item.amount)}</bdi>
               ) : (
                 "—"
@@ -125,8 +130,10 @@ export default function CostVarianceItems({
               const data = new FormData(event.currentTarget);
               const field = (key: string) => String(data.get(key) ?? "").trim();
               const description = field("description");
-              const amount = Number(field("amount"));
-              if (!description || !Number.isFinite(amount)) return;
+              const amount =
+                field("amount") === "" ? null : Number(field("amount"));
+              if (!description || (amount !== null && !Number.isFinite(amount)))
+                return;
               const item: CostVarianceItem = {
                 id: current?.id ?? crypto.randomUUID(),
                 code: field("code"),
@@ -167,9 +174,8 @@ export default function CostVarianceItems({
               <input
                 type="number"
                 name="amount"
-                required
                 step="0.01"
-                defaultValue={current?.amount}
+                defaultValue={current?.amount ?? ""}
               />
             </Field>
             <Field label="סטטוס אישור מזמין">

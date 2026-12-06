@@ -10,7 +10,8 @@ import type {
 import { Badge, Modal } from "../components/ui";
 import ProjectData from "../components/projects/ProjectData";
 import ProjectSchedule from "../components/projects/ProjectSchedule";
-import ProjectQuality from "../components/quality/ProjectQuality";
+import QualityModule from "../components/quality/QualityModule";
+import ProjectCostSummary from "../components/costs/ProjectCostSummary";
 import { projectModules, type ProjectDestination } from "../data/navigation";
 import Costs from "../components/costs/Costs";
 import Tasks from "../components/tasks/Tasks";
@@ -168,22 +169,27 @@ export default function ProjectWorkspace({
         aria-label={projectModules[module as ProjectDestination]}
       >
         {module === "data" && (
-          <ProjectData project={p} onSave={onProjectSave} />
+          <>
+            <ProjectData project={p} onSave={onProjectSave} />
+            <ProjectCostSummary
+              project={p}
+              costs={data.project_costs.filter((c) => c.project_id === p.id)}
+            />
+          </>
         )}{" "}
         {module === "quality" && (
-          <ProjectQuality
+          <QualityModule
             key={p.id}
             project={p}
             workspaceId={data.workers[0]?.id ?? ""}
-            onSave={(quality_reports) =>
-              onProjectSave({ ...p, quality_reports })
-            }
+            onSave={onProjectSave}
           />
         )}
         {module === "schedule" && (
           <ProjectSchedule
             key={p.id}
             projectId={p.id}
+            stage={p.current_stage}
             value={p.schedule}
             onSave={(schedule) => onProjectSave({ ...p, schedule })}
           />

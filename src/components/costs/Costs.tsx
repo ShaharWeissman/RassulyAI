@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { CostVarianceItem, Project, ProjectCost } from "../../types";
 import { Badge, Field, Modal, Table } from "../ui";
+import ProjectCostSummary from "./ProjectCostSummary";
+import { costMoney } from "../../utils/projectCostTotals";
 import CostPie from "./CostPie";
 import CostVarianceTable from "./CostVarianceTable";
 import CostVarianceItems from "./CostVarianceItems";
@@ -45,7 +47,7 @@ export default function Costs({
   );
   const sum = (key: "contractual" | "approved" | "actual" | "exceptions") =>
     costs.reduce((total, cost) => total + cost[key], 0);
-  const hasDemo = costs.some((cost) => cost.data_source !== "manual");
+  const hasDemo = costs.some((cost) => cost.data_source === "demo");
   const update = (
     id: string,
     field: "contractual" | "approved" | "actual" | "exceptions" | "note",
@@ -120,12 +122,54 @@ export default function Costs({
           {error}
         </p>
       )}
+      <ProjectCostSummary project={project} costs={costs} />
+      {!!project.cost_workbook?.consultants.length && (
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>תכנון ויועצים</h2>
+          </div>
+          <Table
+            caption="עלויות יועצים"
+            headers={[
+              "יועץ",
+              "מספר הזמנה",
+              "שיעור שכ״ט",
+              "בסיס לחישוב",
+              "שכר טרחה",
+              "שולם",
+              "יתרת הזמנה",
+              "צפי תשלומים שנותרו",
+              "חוסר / עודף בהזמנה",
+              "הערות",
+            ]}
+          >
+            {project.cost_workbook.consultants.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">{row.name}</th>
+                <td>{row.order || "—"}</td>
+                <td>
+                  {row.rate === null
+                    ? row.rate_label || "לא צוין"
+                    : `${(row.rate * 100).toFixed(3)}%`}
+                </td>
+                <td>{costMoney(row.basis)}</td>
+                <td>{costMoney(row.amount)}</td>
+                <td>{costMoney(row.paid ?? null)}</td>
+                <td>{costMoney(row.balance ?? null)}</td>
+                <td>{costMoney(row.forecast ?? null)}</td>
+                <td>{costMoney(row.gap ?? null)}</td>
+                <td>{row.note || "—"}</td>
+              </tr>
+            ))}
+          </Table>
+        </section>
+      )}
       <div className="cost-summary">
         {[
-          ["תקציב", sum("contractual")],
+          ["חוזה קבלן", sum("contractual")],
           ["הזמנות מאושרות", sum("approved")],
           ["חשבונות מאושרים", sum("actual")],
-          ["יתרה", sum("contractual") - sum("actual")],
+          ["חוזה פחות ביצוע", sum("contractual") - sum("actual")],
         ].map(([label, value]) => (
           <div key={label}>
             <span className="muted">{label}</span>
@@ -200,9 +244,11 @@ export default function Costs({
                   <td className="strong">
                     {cost.chapter}
                     <small className="cell-sub">
-                      {cost.data_source === "manual"
-                        ? "הוזן ידנית"
-                        : "נתון הדגמה"}
+                      {cost.data_source === "import"
+                        ? "ייבוא מאקסל"
+                        : cost.data_source === "manual"
+                          ? "הוזן ידנית"
+                          : "נתון הדגמה"}
                     </small>
                   </td>
                   <td className="money">{currency(cost.contractual)}</td>
@@ -260,7 +306,7 @@ export default function Costs({
               <fieldset className="cost-edit-chapter" key={cost.id}>
                 <legend>
                   {cost.chapter}
-                  {cost.data_source !== "manual" && <Badge>הדגמה</Badge>}
+                  {cost.data_source === "demo" && <Badge>הדגמה</Badge>}
                 </legend>
                 <div className="form-grid">
                   {numericFields.map((field) => (

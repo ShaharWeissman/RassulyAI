@@ -43,3 +43,14 @@
   line-height: 1.7;
   white-space: pre-wrap;
 }
+
+.quality-checklist-table td {
+  white-space: pre-wrap;
+  min-width: 100px;
+  max-width: 340px;
+  vertical-align: top;
+}
+.quality-checklist-table td:nth-child(4),
+.quality-checklist-table td:nth-child(5) {
+  min-width: 260px;
+}

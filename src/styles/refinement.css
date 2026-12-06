@@ -129,3 +129,15 @@ dialog {
 .project-client-counts dd {
   margin: 0;
 }
+
+.project-cost-summary .cost-summary {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.project-cost-summary .cost-summary > div {
+  padding: 14px;
+}
+.project-cost-summary .cost-summary strong {
+  margin-top: 6px;
+}

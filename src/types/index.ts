@@ -29,7 +29,48 @@ export interface Project {
   variance_items?: CostVarianceItem[];
   schedule?: ProjectSchedule;
   quality_reports?: QualityReport[];
+  quality_checklist?: QualityChecklist;
+  cost_workbook?: CostWorkbook;
   transferred_from?: string;
+}
+export interface QualityChecklist {
+  filename: string;
+  sheet: string;
+  columns: string[];
+  rows: {
+    id: string;
+    values: string[];
+    status: "לא הוגש" | "בבדיקה" | "הוגש";
+    note: string;
+  }[];
+}
+export interface CostConsultant {
+  id: string;
+  name: string;
+  order: string;
+  rate: number | null;
+  basis: number | null;
+  amount: number;
+  rate_label?: string;
+  paid?: number | null;
+  balance?: number | null;
+  forecast?: number | null;
+  gap?: number | null;
+  note?: string;
+}
+export interface CostWorkbook {
+  filename: string;
+  imported_at: string;
+  consultants: CostConsultant[];
+  additional_costs: { label: string; amount: number }[];
+  consultants_total: number | null;
+  variance_total: number | null;
+  fees: number | null;
+  vat_rate: number | null;
+  approved_budget: number | null;
+  source_before_vat: number | null;
+  source_vat: number | null;
+  source_including_vat: number | null;
 }
 export interface QualityReport {
   id: string;
@@ -64,7 +105,7 @@ export interface CostVarianceItem {
   code: string;
   chapter: string;
   description: string;
-  amount: number;
+  amount: number | null;
   approval: "ממתין לאישור" | "אושר" | "לא אושר";
   note: string;
 }
@@ -116,7 +157,7 @@ export interface ProjectCost {
   actual: number;
   exceptions: number;
   note: string;
-  data_source?: "demo" | "manual";
+  data_source?: "demo" | "manual" | "import";
 }
 export interface ProtocolItem {
   id: string;

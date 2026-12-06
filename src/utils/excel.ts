@@ -1,3 +1,4 @@
+import { projectCostTotals } from "./projectCostTotals";
 import { strToU8, zipSync } from "fflate";
 import type { AppData, Project, ProjectCost } from "../types";
 
@@ -213,7 +214,7 @@ export function costsWorkbook(
 ): Uint8Array {
   const sum = (key: "contractual" | "approved" | "actual" | "exceptions") =>
     costs.reduce((total, row) => total + row[key], 0);
-  const sourceNote = costs.some((cost) => cost.data_source !== "manual")
+  const sourceNote = costs.some((cost) => cost.data_source === "demo")
     ? "כולל נתוני הדגמה: החלוקה לפרקים אינה פירוט מתוך קובצי המקור."
     : "נתוני עלויות שהוזנו במערכת";
   const rows: Cell[][] = [
@@ -250,7 +251,13 @@ export function costsWorkbook(
         6,
       ),
       cell(cost.note),
-      cell(cost.data_source === "manual" ? "הוזן ידנית" : "הדגמה"),
+      cell(
+        cost.data_source === "import"
+          ? "ייבוא מאקסל"
+          : cost.data_source === "manual"
+            ? "הוזן ידנית"
+            : "הדגמה",
+      ),
     ]),
   );
   rows.push([
@@ -307,7 +314,13 @@ export function costsWorkbook(
       formula(`MAX(B${r}-C${r},0)`, Math.max(-delta, 0)),
       formula(`C${r}-B${r}`, delta),
       cell(cost.note),
-      cell(cost.data_source === "manual" ? "הוזן ידנית" : "הדגמה"),
+      cell(
+        cost.data_source === "import"
+          ? "ייבוא מאקסל"
+          : cost.data_source === "manual"
+            ? "הוזן ידנית"
+            : "הדגמה",
+      ),
     ]);
   });
   varianceRows.push([
@@ -337,7 +350,62 @@ export function costsWorkbook(
     cell("פלוס / מינוס נטו"),
     formula(`'פלוס מינוס'!F${total}`, sum(comparison) - sum("contractual")),
   ]);
+  const totals = projectCostTotals(project, costs);
+  if (project.cost_workbook)
+    summary.push(
+      ...(
+        [
+          ["תכנון ויועצים", totals.consultants],
+          ...(project.cost_workbook.additional_costs ?? []).map(
+            (row) => [row.label, row.amount] as const,
+          ),
+          ["פלוס / מינוס סעיפים", totals.variance],
+          ["סה״כ ללא מע״מ", totals.beforeVat],
+          ["אגרות", project.cost_workbook.fees],
+          ["מע״מ", totals.vat],
+          ["סה״כ כולל מע״מ", totals.includingVat],
+        ] as const
+      ).map(([label, value]) => [cell(label), money(value)]),
+    );
   return workbookBytes([
+    ...(project.cost_workbook?.consultants.length
+      ? [
+          {
+            name: "יועצים",
+            headerRow: 1,
+            widths: [40, 25, 20, 25, 25, 20, 20, 24, 24, 35],
+            rows: [
+              textRow(
+                [
+                  "יועץ",
+                  "מספר הזמנה",
+                  "שיעור שכ״ט",
+                  "בסיס החישוב",
+                  "שכר טרחה",
+                  "שולם",
+                  "יתרת הזמנה",
+                  "צפי תשלומים שנותרו",
+                  "חוסר / עודף בהזמנה",
+                  "הערות",
+                ],
+                1,
+              ),
+              ...project.cost_workbook.consultants.map((row) => [
+                cell(row.name),
+                cell(row.order),
+                cell(row.rate),
+                money(row.basis),
+                money(row.amount),
+                money(row.paid ?? null),
+                money(row.balance ?? null),
+                money(row.forecast ?? null),
+                money(row.gap ?? null),
+                cell(row.note ?? ""),
+              ]),
+            ],
+          },
+        ]
+      : []),
     { name: "סיכום", rows: summary, widths: [75, 30], headerRow: 4 },
     {
       name: "פרקים",
@@ -374,8 +442,12 @@ export function costsWorkbook(
                 cell(item.code),
                 cell(item.chapter),
                 cell(item.description),
-                money(item.amount > 0 ? item.amount : null),
-                money(item.amount < 0 ? item.amount : null),
+                money(
+                  item.amount !== null && item.amount > 0 ? item.amount : null,
+                ),
+                money(
+                  item.amount !== null && item.amount < 0 ? item.amount : null,
+                ),
                 cell(item.approval),
                 cell(item.note),
               ]),

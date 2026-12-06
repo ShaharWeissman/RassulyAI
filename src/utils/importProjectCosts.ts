@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from "fflate";
-import type { CostVarianceItem, ProjectCost } from "../types";
+import type { CostVarianceItem, ProjectCost, CostWorkbook } from "../types";
 
 type CellValue = string | number;
 type Row = Record<string, CellValue>;
@@ -7,6 +7,10 @@ export type ProjectCostImport = {
   costs: ProjectCost[];
   items: CostVarianceItem[];
   skipped: number;
+  hasVarianceSheet: boolean;
+  hasSummarySheet: boolean;
+  hasPlanningSheet: boolean;
+  workbook: CostWorkbook;
 };
 
 const nodes = (root: Document | Element, name: string) =>
@@ -93,6 +97,7 @@ export function readExcelWorkbook(bytes: Uint8Array) {
         else if (
           (!type || type === "n") &&
           value != null &&
+          value.trim() !== "" &&
           Number.isFinite(Number(value))
         )
           values[column] = Number(value);
@@ -114,6 +119,7 @@ export function readExcelWorkbook(bytes: Uint8Array) {
 export function readProjectCosts(
   bytes: Uint8Array,
   projectId: string,
+  filename = "קובץ עלויות.xlsx",
 ): ProjectCostImport {
   const { sheets } = readExcelWorkbook(bytes);
   const rowsFor = (names: string[]) =>
@@ -121,19 +127,45 @@ export function readProjectCosts(
   const costs: ProjectCost[] = [];
   const items: CostVarianceItem[] = [];
   let skipped = 0;
+  const workbook: CostWorkbook = {
+    filename,
+    imported_at: new Date().toISOString(),
+    consultants: [],
+    additional_costs: [],
+    consultants_total: null,
+    variance_total: null,
+    fees: null,
+    vat_rate: null,
+    approved_budget: null,
+    source_before_vat: null,
+    source_vat: null,
+    source_including_vat: null,
+  };
   const summary = rowsFor(["ריכוז"]);
   const summaryStart = summary.findIndex(
     (row) =>
-      header(row, ["סעיף", "פרק"]) && header(row, ["הצעת מחיר", "סכום חוזי"]),
+      header(row, ["סעיף", "פרק"]) &&
+      header(row, ["הצעת מחיר", "סכום חוזי", "עלות (₪)", "עלות"]),
   );
   if (summaryStart >= 0) {
     const headings = summary[summaryStart];
     const chapterCol = header(headings, ["סעיף", "פרק"])!;
-    const priceCol = header(headings, ["הצעת מחיר", "סכום חוזי"])!;
+    const priceCol = header(headings, [
+      "הצעת מחיר",
+      "סכום חוזי",
+      "עלות (₪)",
+      "עלות",
+    ])!;
+    const noteCol = header(headings, ["הערות", "הערה"]);
     for (const row of summary.slice(summaryStart + 1)) {
       const chapter = text(row[chapterCol]);
       if (/^(סהכ|סך הכל)/.test(normalized(chapter))) break;
       const contractual = number(row[priceCol]);
+      if (chapter && contractual == null) {
+        throw new Error(
+          `חסר סכום שמור לפרק ״${chapter}״. חשב ושמור את האקסל לפני הייבוא.`,
+        );
+      }
       if (chapter && contractual != null)
         costs.push({
           id: crypto.randomUUID(),
@@ -143,10 +175,147 @@ export function readProjectCosts(
           approved: 0,
           actual: 0,
           exceptions: 0,
-          data_source: "manual",
-          note: "מתוך גיליון ריכוז · הצעת מחיר",
+          data_source: "import",
+          note: text(row[noteCol ?? ""]) || "מתוך גיליון ריכוז",
         });
     }
+  }
+  // Read the summary labels only in the owning column, never the detail totals below.
+  if (summaryStart >= 0) {
+    const headings = summary[summaryStart];
+    const labelCol = header(headings, ["סעיף", "פרק"])!;
+    const amountCol = header(headings, [
+      "הצעת מחיר",
+      "סכום חוזי",
+      "עלות (₪)",
+      "עלות",
+    ])!;
+    let contractTotalSeen = false;
+    let summaryTotalSeen = false;
+    for (const row of summary.slice(summaryStart + 1)) {
+      const label = normalized(row[labelCol]).replace(/:$/, "");
+      if (label === "סעיף" || label === "תיאור") break;
+      const value = number(row[amountCol]) ?? null;
+      if (
+        contractTotalSeen &&
+        !summaryTotalSeen &&
+        label &&
+        value !== null &&
+        ![
+          "תכנון",
+          "תכנון ויועצים",
+          "יועצים",
+          "פלוס מינוס",
+          "אגרות",
+          "שיעור מעמ",
+          "סהכ ללא מעמ",
+          "סהכ כולל מעמ",
+          "מעמ",
+        ].includes(label) &&
+        !/^(סהכ|סך הכל)/.test(label)
+      )
+        workbook.additional_costs.push({
+          label: text(row[labelCol]),
+          amount: value,
+        });
+      if (/^(סהכ|סך הכל)/.test(label) && !contractTotalSeen)
+        contractTotalSeen = true;
+      if (["תכנון", "תכנון ויועצים", "יועצים"].includes(label))
+        workbook.consultants_total = value;
+      if (label === "פלוס מינוס") workbook.variance_total = value;
+      if (label === "אגרות") workbook.fees = value;
+      if (label === "שיעור מעמ") workbook.vat_rate = value;
+      if (label === "סהכ ללא מעמ") {
+        workbook.source_before_vat = value;
+        summaryTotalSeen = true;
+      }
+      if (label === "מעמ") workbook.source_vat = value;
+      if (label === "סהכ כולל מעמ") workbook.source_including_vat = value;
+      const budgetKey = Object.keys(row).find((key) =>
+        ["סכום מאושר (תקציב)", "סכום מתוקצב"].includes(normalized(row[key])),
+      );
+      if (budgetKey) {
+        const keys = Object.keys(headings);
+        const next = keys.filter((key) => key > budgetKey).sort()[0];
+        workbook.approved_budget = number(row[next ?? ""]) ?? null;
+      }
+    }
+    if (
+      workbook.vat_rate === null &&
+      workbook.source_before_vat &&
+      workbook.source_vat !== null
+    )
+      workbook.vat_rate =
+        Math.round((workbook.source_vat / workbook.source_before_vat) * 1e8) /
+        1e8;
+  }
+  const planning = rowsFor(["תכנון", "יועצים", "תכנון ויועצים"]);
+  const planningStart = planning.findIndex(
+    (row) =>
+      header(row, ["יועץ"]) &&
+      header(row, [
+        "שכט לפי היקף חוזה",
+        "שכט נדרש לפי",
+        "שכר טרחה",
+        "עלות",
+        "סכום",
+      ]),
+  );
+  if (planningStart >= 0) {
+    const headings = planning[planningStart];
+    const nameCol = header(headings, ["יועץ"])!;
+    const amountCol = header(headings, [
+      "שכט לפי היקף חוזה",
+      "שכט נדרש לפי",
+      "שכר טרחה",
+      "עלות",
+      "סכום",
+    ])!;
+    const orderCol = header(headings, [
+      "מס הזמנה",
+      "מספר הזמנה",
+      "מס הזמנה / הסכם",
+    ]);
+    const rateCol = header(headings, [
+      "אחוז שכט נטו לפי תחשיב ההזמנה",
+      "אחוז שכט",
+    ]);
+    const basisCol = header(headings, ["היקף עבודות לפי חוזה", "היקף עבודות"]);
+    const paidCol = header(headings, ["שולם"]);
+    const balanceCol = header(headings, ["יתרת הזמנה"]);
+    const forecastCol = header(headings, [
+      "סהכ צפי תשלומים שנותרו לפי היקף ופלוס מינוס",
+    ]);
+    const gapCol = header(headings, ["חוסר/עודף בהזמנה"]);
+    const noteCol = header(headings, ["הערות"]);
+    for (const row of planning.slice(planningStart + 1)) {
+      const name = text(row[nameCol]);
+      if (/^(סהכ|סך הכל)/.test(normalized(name))) break;
+      if (!name) continue;
+      const amount = number(row[amountCol]);
+      if (amount == null)
+        throw new Error(
+          `חסר סכום שמור ליועץ ״${name}״. חשב ושמור את האקסל לפני הייבוא.`,
+        );
+      workbook.consultants.push({
+        id: crypto.randomUUID(),
+        name,
+        order: text(row[orderCol ?? ""]),
+        rate: number(row[rateCol ?? ""]) ?? null,
+        basis: number(row[basisCol ?? ""]) ?? null,
+        amount,
+        rate_label: text(row[rateCol ?? ""]),
+        paid: number(row[paidCol ?? ""]) ?? null,
+        balance: number(row[balanceCol ?? ""]) ?? null,
+        forecast: number(row[forecastCol ?? ""]) ?? null,
+        gap: number(row[gapCol ?? ""]) ?? null,
+        note: text(row[noteCol ?? ""]),
+      });
+    }
+    workbook.consultants_total ??= workbook.consultants.reduce(
+      (sum, row) => sum + row.amount,
+      0,
+    );
   }
   const variance = rowsFor(["פלוס מינוס", "פלוס מינוס קבלן"]);
   const varianceStart = variance.findIndex(
@@ -168,6 +337,7 @@ export function readProjectCosts(
     let chapter = "";
     for (const row of variance.slice(varianceStart + 1)) {
       const description = text(row[descriptionCol]);
+      if (normalized(description) === "סהכ פלוס מינוס") break;
       if (!description || /^(סהכ|סך הכל)/.test(normalized(description)))
         continue;
       const code = text(row[codeCol ?? ""]);
@@ -190,7 +360,7 @@ export function readProjectCosts(
         chapter = description;
         continue;
       }
-      if (amount == null) {
+      if (amount == null && !code && !note) {
         skipped++;
         continue;
       }
@@ -200,8 +370,10 @@ export function readProjectCosts(
         code,
         chapter,
         description,
-        amount,
-        note,
+        amount: amount ?? null,
+        note: [note, amount == null ? text(row[costCol]) || "טרם תומחר" : ""]
+          .filter(Boolean)
+          .join(" · "),
         approval: ["אושר", "כן", "v"].includes(status)
           ? "אושר"
           : ["לא אושר", "לא", "נדחה"].includes(status)
@@ -214,5 +386,15 @@ export function readProjectCosts(
     throw new Error(
       "לא נמצאו שורות לייבוא. בחר קובץ XLSX עם גיליון ״ריכוז״ או ״פלוס מינוס״ בתבנית המעקב.",
     );
-  return { costs, items, skipped };
+  return {
+    costs,
+    items,
+    skipped,
+    hasSummarySheet: summaryStart >= 0,
+    hasPlanningSheet: planningStart >= 0,
+    hasVarianceSheet: sheets.some((sheet) =>
+      ["פלוס מינוס", "פלוס מינוס קבלן"].includes(sheet.name),
+    ),
+    workbook,
+  };
 }

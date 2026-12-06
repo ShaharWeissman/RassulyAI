@@ -15,18 +15,20 @@ import "../styles/billing.css";
 import FileSkillAction from "../components/ui/FileSkillAction";
 
 const steps = [
-  "טרם נפתחה תחזית",
-  "פתוח לסימון עובדים",
-  "ממתין לאישור מנהל",
-  "שוחררה לעובדים",
+  "תחזית",
+  "סגירה ע״י האדמין",
+  "הערות מנהל",
+  "אישור להגשה",
+  "מעקב ואישור סיום",
 ];
 const stepNotes = [
-  "התחזיות סגורות",
-  "עובדים יכולים לסמן תחזית",
-  "התחזיות ממתינות לבדיקה ולאישור מנהל",
-  "התוצאות זמינות לפי הרשאה",
+  "סימון חשבונות צפויים",
+  "התחזיות נעולות לעדכון",
+  "בדיקת התחזיות והערות מנהלי הפרויקט",
+  "שחרור החשבונות להגשה",
+  "מעקב עד לאישור סיום ע״י האדמין",
 ];
-const stepIcons = ["calendar", "edit", "status", "check"];
+const stepIcons = ["calendar", "edit", "status", "check", "check"];
 const auditLabels: Record<string, string> = {
   step: "מעבר תחנה",
   forecast: "עדכון תחזית",
@@ -34,6 +36,8 @@ const auditLabels: Record<string, string> = {
   invoice: "עדכון חשבון",
   document: "העלאת גרסה",
   visibility: "עדכון הרשאות צפייה",
+  comment: "הערת מנהל פרויקט",
+  complete: "אישור סיום המחזור",
 };
 const monthText = (month: string) =>
   new Intl.DateTimeFormat("he-IL", {
@@ -108,7 +112,7 @@ export default function OfficeBilling() {
   const cycle = data?.cycles.find((c) => c.month === month);
   const step = cycle?.step ?? 1;
   const admin = data?.admin === true;
-  const canForecast = data?.current_month === month && step === 2;
+  const canForecast = data?.permissions.forecast === true;
   const invoiceFor = (id: string, period = month) =>
     data?.invoices.find((i) => i.project_id === id && i.month === period);
   const forecastFor = (id: string, period = month) =>
@@ -143,11 +147,7 @@ export default function OfficeBilling() {
       .filter((p) => p.active && !forecastFor(p.id))
       .map((p) => p.owner_id),
   ).size;
-  const amountsVisible =
-    admin ||
-    (cycle?.step === 4 &&
-      cycle.employee_amounts &&
-      (data?.current_month === month || cycle.employee_history));
+  const amountsVisible = admin;
 
   async function run(action: () => Promise<void>, refresh = true) {
     setError("");
@@ -194,7 +194,13 @@ export default function OfficeBilling() {
             p.manager,
             monthText(period),
             forecastLabel(f),
-            i ? invoiceStatuses[i.status] : "—",
+            admin
+              ? i
+                ? invoiceStatuses[i.status]
+                : "לא הוגש"
+              : i && i.status !== "draft"
+                ? "הוגש"
+                : "לא הוגש",
             ...(admin
               ? [
                   i?.submitted_amount ?? null,
@@ -225,7 +231,7 @@ export default function OfficeBilling() {
       <div className="page-heading">
         <div>
           <span className="eyebrow">ניהול החברה</span>
-          <h1>מעקב חשבונות משרדיים</h1>
+          <h1>חשבונות משרד ופיקוח</h1>
           <p className="muted">
             תחזיות, הגשות והיסטוריית חשבונות מול מזמיני העבודה.
           </p>
@@ -259,141 +265,136 @@ export default function OfficeBilling() {
       {!data && !error && <p role="status">טוען נתוני חשבונות…</p>}
       {data && (
         <>
-          <div className="billing-kpis">
-            {[
-              ["פרויקטים פעילים", projects.filter((p) => p.active).length],
-              ["תחזיות שהתקבלו", forecasts.length],
-              ...(admin ? [["עובדים שטרם השלימו", missingWorkers]] : []),
-              [
-                "חשבונות שהוגשו",
-                monthly.filter((i) => i.status !== "draft").length,
-              ],
-              [
-                "ממתינים לאישור",
-                monthly.filter((i) =>
-                  ["submitted", "pending"].includes(i.status),
-                ).length,
-              ],
-              [
-                "אושרו",
-                monthly.filter((i) =>
-                  ["approved", "partial"].includes(i.status),
-                ).length,
-              ],
-              ...(amountsVisible
-                ? [
-                    [
-                      "סה״כ הוגש",
-                      currency(
-                        monthly.reduce(
-                          (n, i) => n + (i.submitted_amount ?? 0),
-                          0,
+          {admin && (
+            <div className="billing-kpis">
+              {[
+                ["פרויקטים פעילים", projects.filter((p) => p.active).length],
+                ["תחזיות שהתקבלו", forecasts.length],
+                ...(admin ? [["עובדים שטרם השלימו", missingWorkers]] : []),
+                [
+                  "חשבונות שהוגשו",
+                  monthly.filter((i) => i.status !== "draft").length,
+                ],
+                [
+                  "ממתינים לאישור",
+                  monthly.filter((i) =>
+                    ["submitted", "pending"].includes(i.status),
+                  ).length,
+                ],
+                [
+                  "אושרו",
+                  monthly.filter((i) =>
+                    ["approved", "partial"].includes(i.status),
+                  ).length,
+                ],
+                ...(amountsVisible
+                  ? [
+                      [
+                        "סה״כ הוגש",
+                        currency(
+                          monthly.reduce(
+                            (n, i) => n + (i.submitted_amount ?? 0),
+                            0,
+                          ),
                         ),
-                      ),
-                    ],
-                    [
-                      "סה״כ אושר",
-                      currency(
-                        monthly.reduce(
-                          (n, i) => n + (i.approved_amount ?? 0),
-                          0,
+                      ],
+                      [
+                        "סה״כ אושר",
+                        currency(
+                          monthly.reduce(
+                            (n, i) => n + (i.approved_amount ?? 0),
+                            0,
+                          ),
                         ),
-                      ),
-                    ],
-                  ]
-                : []),
-            ].map(([label, value]) => (
-              <div className="panel padded" key={label}>
-                <span className="muted">{label}</span>
-                <strong>{value}</strong>
-              </div>
-            ))}
-          </div>
-          <section className="panel padded billing-workflow">
-            <h2>מחזור {monthText(month)}</h2>
-            <ol className="billing-steps" aria-label="תחנות התהליך">
-              {steps.map((title, index) => (
-                <li
-                  key={title}
-                  className={
-                    index + 1 < step
-                      ? "complete"
-                      : index + 1 === step
-                        ? "current"
-                        : ""
-                  }
-                  aria-current={index + 1 === step ? "step" : undefined}
-                >
-                  <span className="billing-step-icon">
-                    <Icon
-                      name={index + 1 < step ? "check" : stepIcons[index]}
-                      size={17}
-                    />
-                  </span>
-                  <strong>
-                    {index + 1}. {title}
-                  </strong>
-                  <small>{stepNotes[index]}</small>
-                </li>
+                      ],
+                    ]
+                  : []),
+              ].map(([label, value]) => (
+                <div className="panel padded" key={label}>
+                  <span className="muted">{label}</span>
+                  <strong>{value}</strong>
+                </div>
               ))}
-            </ol>
-            {!admin && step < 4 && (
-              <p className="muted">
-                רק מנהל מערכת יכול לקדם את מחזור החשבונות לשלב הבא.
-              </p>
-            )}
-            {admin && (
-              <div className="billing-actions">
-                {step < 4 && (
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={() =>
-                      void act("step", null, { step: step + 1, previous: step })
+            </div>
+          )}
+          {admin && (
+            <section className="panel padded billing-workflow">
+              <h2>מחזור {monthText(month)}</h2>
+              <ol className="billing-steps" aria-label="תחנות התהליך">
+                {steps.map((title, index) => (
+                  <li
+                    key={title}
+                    className={
+                      index + 1 < step || !!cycle?.completed_at
+                        ? "complete"
+                        : index + 1 === step
+                          ? "current"
+                          : ""
                     }
+                    aria-current={index + 1 === step ? "step" : undefined}
                   >
-                    הבא
-                  </button>
-                )}
-                {step > 1 && step < 4 && (
-                  <button
-                    disabled={busy}
-                    onClick={() => setTransition(step - 1)}
-                  >
-                    חזרה לתחנה הקודמת
-                  </button>
-                )}
-                <label>
-                  <input
-                    type="checkbox"
-                    disabled={busy}
-                    checked={cycle?.employee_history ?? false}
-                    onChange={(e) =>
-                      void act("visibility", null, {
-                        history: e.target.checked,
-                        amounts: cycle?.employee_amounts ?? false,
-                      })
-                    }
-                  />{" "}
-                  חשיפת היסטוריה לעובדים
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    disabled={busy}
-                    checked={cycle?.employee_amounts ?? false}
-                    onChange={(e) =>
-                      void act("visibility", null, {
-                        history: cycle?.employee_history ?? false,
-                        amounts: e.target.checked,
-                      })
-                    }
-                  />{" "}
-                  חשיפת סכומים לאחר שחרור
-                </label>
-              </div>
-            )}
-          </section>
+                    <span className="billing-step-icon">
+                      <Icon
+                        name={index + 1 < step ? "check" : stepIcons[index]}
+                        size={17}
+                      />
+                    </span>
+                    <strong>
+                      {index + 1}. {title}
+                    </strong>
+                    <small>{stepNotes[index]}</small>
+                  </li>
+                ))}
+              </ol>
+              {!admin && step < 5 && (
+                <p className="muted">
+                  רק מנהל מערכת יכול לקדם את מחזור החשבונות לשלב הבא.
+                </p>
+              )}
+              {admin && (
+                <div className="billing-actions">
+                  {step < 5 && (
+                    <button
+                      className="primary billing-next-step"
+                      disabled={busy || !!cycle?.completed_at}
+                      onClick={() =>
+                        void act("step", null, {
+                          step: step + 1,
+                          previous: step,
+                        })
+                      }
+                    >
+                      שלב הבא ← {steps[step]}
+                    </button>
+                  )}
+                  {step > 1 && !cycle?.completed_at && (
+                    <button
+                      disabled={busy}
+                      onClick={() => setTransition(step - 1)}
+                    >
+                      חזרה לתחנה הקודמת
+                    </button>
+                  )}
+                  {step === 5 && !cycle?.completed_at && (
+                    <button
+                      className="primary billing-next-step"
+                      disabled={busy}
+                      onClick={() =>
+                        void act("complete", null, { previous: step })
+                      }
+                    >
+                      אישור סיום המחזור
+                    </button>
+                  )}
+                  {cycle?.completed_at && (
+                    <strong role="status">
+                      המחזור הסתיים ואושר ע״י האדמין
+                    </strong>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
           <section className="panel">
             <div className="panel-heading">
               <h2>חשבונות לפי פרויקט</h2>
@@ -471,7 +472,11 @@ export default function OfficeBilling() {
                   onChange={(e) => setStatus(e.target.value)}
                 >
                   <option value="">הכול</option>
-                  {Object.entries(invoiceStatuses).map(([id, label]) => (
+                  {Object.entries(
+                    admin
+                      ? invoiceStatuses
+                      : { draft: "לא הוגש", submitted: "הוגש" },
+                  ).map(([id, label]) => (
                     <option key={id} value={id}>
                       {label}
                     </option>
@@ -513,6 +518,7 @@ export default function OfficeBilling() {
                 "מזמין",
                 "מנהל",
                 "תחזית",
+                "הערות מנהל",
                 ...periods.map(monthText),
               ]}
             >
@@ -524,9 +530,7 @@ export default function OfficeBilling() {
                     <td>{p.client || "—"}</td>
                     <td>{p.manager || "—"}</td>
                     <td>
-                      {canForecast &&
-                      p.active &&
-                      (!admin || p.owner_id === "admin") ? (
+                      {canForecast && p.active ? (
                         <select
                           aria-label={`תחזית — ${p.name}`}
                           disabled={busy}
@@ -565,11 +569,26 @@ export default function OfficeBilling() {
                         </select>
                       )}
                     </td>
+                    <td>
+                      <ForecastComment
+                        key={p.id + month + (f?.updated_at ?? "")}
+                        value={f?.manager_comment ?? ""}
+                        editable={
+                          !!f &&
+                          data.permissions.comment &&
+                          !cycle?.completed_at
+                        }
+                        busy={busy}
+                        onSave={(comment) =>
+                          void act("comment", p.id, { comment })
+                        }
+                      />
+                    </td>
                     {periods.map((period) => {
                       const i = invoiceFor(p.id, period);
                       return (
                         <td key={period}>
-                          {admin || i ? (
+                          {admin ? (
                             <button
                               className="billing-cell"
                               disabled={busy}
@@ -587,7 +606,9 @@ export default function OfficeBilling() {
                               </Badge>
                             </button>
                           ) : (
-                            "—"
+                            <Badge>
+                              {i && i.status !== "draft" ? "הוגש" : "לא הוגש"}
+                            </Badge>
                           )}
                         </td>
                       );
@@ -635,7 +656,7 @@ export default function OfficeBilling() {
                 <p>התחנה המבוקשת: {steps[transition - 1]}</p>
                 <p>
                   {stepNotes[transition - 1]}.{" "}
-                  {transition === 2
+                  {transition === 1
                     ? "ניתן לשנות תחזיות בחודש הנוכחי."
                     : "לא ניתן לסמן או לשנות תחזיות עובדים."}
                 </p>
@@ -920,5 +941,34 @@ function InvoiceCard({
       )}
       {error && <p role="alert">{error}</p>}
     </Modal>
+  );
+}
+
+function ForecastComment({
+  value,
+  editable,
+  busy,
+  onSave,
+}: {
+  value: string;
+  editable: boolean;
+  busy: boolean;
+  onSave: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  return editable ? (
+    <div>
+      <textarea
+        aria-label="הערות מנהל לפרויקט"
+        value={draft}
+        maxLength={3000}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <button disabled={busy || draft === value} onClick={() => onSave(draft)}>
+        שמירת הערה
+      </button>
+    </div>
+  ) : (
+    <span>{value || "—"}</span>
   );
 }

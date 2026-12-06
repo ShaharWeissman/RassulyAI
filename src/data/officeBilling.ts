@@ -20,6 +20,7 @@ export interface BillingProject {
 export interface BillingCycle {
   month: string;
   step: number;
+  completed_at?: string | null;
   employee_history: boolean;
   employee_amounts: boolean;
 }
@@ -27,6 +28,7 @@ export interface BillingForecast {
   month: string;
   project_id: string;
   expected: boolean;
+  manager_comment?: string;
   decision?: "approved" | "excluded" | null;
   updated_at: string;
 }
@@ -61,6 +63,7 @@ export interface BillingAudit {
 }
 export interface BillingData {
   admin: boolean;
+  permissions: { forecast: boolean; comment: boolean };
   current_month: string;
   projects: BillingProject[];
   cycles: BillingCycle[];
@@ -81,10 +84,15 @@ export async function readBilling(month: string, monthsBack: number) {
       throw new Error("יש להפעיל את עדכון מסד הנתונים של מודול החשבונות.");
     throw new Error("טעינת החשבונות נכשלה. בדוק את החיבור ואת ההרשאות.");
   }
+  if (!data?.permissions)
+    throw new Error("יש להריץ את עדכון SQL לתהליך החשבונות בחמישה שלבים.");
   return data as BillingData;
 }
 
 const messages: Record<string, string> = {
+  billing_cycle_completed: "המחזור הסתיים וננעל לעריכה.",
+  billing_unfinished_invoices:
+    "יש להשלים את אישור החשבונות הצפויים והחשבונות שבטיפול לפני אישור הסיום.",
   billing_unreviewed_forecasts:
     "יש להכריע בכל התחזיות החיוביות לפני שחרור המחזור.",
   billing_invalid_transition:

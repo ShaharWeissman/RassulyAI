@@ -39,8 +39,8 @@ export default function CostWorkbookImport({
           onClose={() => !loading && setOpen(false)}
         >
           <p className="muted">
-            בחר XLSX עם גיליונות ״ריכוז״ או ״פלוס מינוס״. הסכומים נקראים מהערכים
-            השמורים בקובץ.
+            בחר XLSX עם גיליונות ״ריכוז״, ״תכנון״ ו״פלוס מינוס״. הסכומים נקראים
+            מהערכים השמורים בקובץ.
           </p>
           <Field label="קובץ עלויות">
             <input
@@ -60,6 +60,7 @@ export default function CostWorkbookImport({
                     readProjectCosts(
                       new Uint8Array(await file.arrayBuffer()),
                       projectId,
+                      file.name,
                     ),
                   );
                 } catch (reason) {
@@ -84,8 +85,9 @@ export default function CostWorkbookImport({
           {preview && (
             <>
               <p className="notice">
-                {preview.costs.length} פרקים · {preview.items.length} סעיפי פלוס
-                / מינוס
+                {preview.costs.length} פרקים ·{" "}
+                {preview.workbook.consultants.length} יועצים ·{" "}
+                {preview.items.length} סעיפי פלוס / מינוס
                 {preview.skipped
                   ? ` · ${preview.skipped} שורות ללא סכום לא יובאו`
                   : ""}
@@ -112,16 +114,42 @@ export default function CostWorkbookImport({
                   {preview.items.map((item) => (
                     <tr key={item.id}>
                       <td>{item.description}</td>
-                      <td>{money.format(item.amount)}</td>
+                      <td>
+                        {item.amount === null
+                          ? "טרם תומחר"
+                          : money.format(item.amount)}
+                      </td>
                       <td>{item.approval}</td>
                     </tr>
                   ))}
                 </Table>
               )}
+              {!!preview.workbook.consultants.length && (
+                <Table
+                  caption="תצוגה מקדימה של יועצים"
+                  headers={["יועץ", "מספר הזמנה", "שכר טרחה"]}
+                >
+                  {preview.workbook.consultants.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.name}</td>
+                      <td>{row.order}</td>
+                      <td>{money.format(row.amount)}</td>
+                    </tr>
+                  ))}
+                </Table>
+              )}
+              {preview.workbook.source_including_vat !== null && (
+                <p className="notice">
+                  סה״כ כולל מע״מ לפי הקובץ:{" "}
+                  <strong>
+                    {money.format(preview.workbook.source_including_vat)}
+                  </strong>
+                </p>
+              )}
               <p className="muted">
                 השמירה תחליף את הרשימות שהקובץ מכיל בפרויקט הזה. סכומי אישור
-                וביצוע קיימים נשמרים כששם הפרק זהה. בלי אישור מזמין מפורש, הסעיף
-                ימתין לאישור.
+                וביצוע קיימים נשמרים כששם הפרק זהה. גיליון פלוס / מינוס ריק
+                יחליף גם רשימה קיימת. בלי אישור מזמין מפורש, הסעיף ימתין לאישור.
               </p>
               <div className="form-actions">
                 <button

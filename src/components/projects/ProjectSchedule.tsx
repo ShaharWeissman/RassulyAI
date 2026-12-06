@@ -71,10 +71,12 @@ function ScheduleTable({
 
 export default function ProjectSchedule({
   projectId,
+  stage,
   value,
   onSave,
 }: {
   projectId: string;
+  stage: string;
   value?: Schedule;
   onSave: (value: Schedule) => void;
 }) {
@@ -117,7 +119,12 @@ export default function ProjectSchedule({
     <>
       <section className="panel padded">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h2>ציר זמן פרויקט</h2>
+          <div>
+            <h2>ציר זמן פרויקט</h2>
+            <p className="muted">
+              שלב הפרויקט: <strong>{stage}</strong>
+            </p>
+          </div>
           <div className="inline-actions">
             <button
               type="button"
