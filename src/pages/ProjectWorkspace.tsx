@@ -17,7 +17,6 @@ import Costs from "../components/costs/Costs";
 import Tasks from "../components/tasks/Tasks";
 import Protocols from "../components/protocols/Protocols";
 import OfficeStatusCard from "../components/office-status/OfficeStatusCard";
-import { demoProjectCosts } from "../data/costDefaults";
 import type { ProjectCostImport } from "../utils/importProjectCosts";
 export default function ProjectWorkspace({
   data,
@@ -55,6 +54,17 @@ export default function ProjectWorkspace({
   const office = data.office_project_status.find(
     (s) => s.project_id === projectId,
   )!;
+  const costs = data.project_costs.filter(
+    (c) =>
+      c.project_id === p.id &&
+      c.data_source !== "demo" &&
+      !(
+        c.note === "טרם הוזנו עלויות" &&
+        [c.contractual, c.approved, c.actual, c.exceptions].every(
+          (value) => value === 0,
+        )
+      ),
+  );
   return (
     <div className="project-workspace">
       <div className="project-tabs" role="tablist" aria-label="פרויקטים פתוחים">
@@ -171,10 +181,7 @@ export default function ProjectWorkspace({
         {module === "data" && (
           <>
             <ProjectData project={p} onSave={onProjectSave} />
-            <ProjectCostSummary
-              project={p}
-              costs={data.project_costs.filter((c) => c.project_id === p.id)}
-            />
+            <ProjectCostSummary project={p} costs={costs} />
           </>
         )}{" "}
         {module === "quality" && (
@@ -198,11 +205,7 @@ export default function ProjectWorkspace({
           <Costs
             project={p}
             sourceBudget={office.budget}
-            costs={
-              data.project_costs.some((c) => c.project_id === p.id)
-                ? data.project_costs.filter((c) => c.project_id === p.id)
-                : demoProjectCosts(p.id, office.budget)
-            }
+            costs={costs}
             onSave={onCostsSave}
             onImport={(result) => onCostsImport(p.id, result)}
             onVarianceSave={(items) =>

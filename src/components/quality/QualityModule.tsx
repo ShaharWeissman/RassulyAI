@@ -21,7 +21,23 @@ export default function QualityModule({
   const [preview, setPreview] = useState<QualityChecklist>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const checklist = project.quality_checklist;
+  const hasChecklist = !!project.quality_checklist;
+  const checklist: QualityChecklist = project.quality_checklist ?? {
+    filename: "",
+    sheet: "",
+    columns: [
+      "מס סידורי",
+      "פרק",
+      "מספר סעיף",
+      "תאור הסעיף",
+      "פעולות נדרשות לאישור",
+      "בטיפול של",
+      "שם הספק",
+      "הגשה",
+      "הערות",
+    ],
+    rows: [],
+  };
   const update = (
     id: string,
     patch: Partial<QualityChecklist["rows"][number]>,
@@ -67,7 +83,7 @@ export default function QualityModule({
               <div>
                 <h2>בקרת חומרים וציוד לבקרה מקדימה</h2>
                 <p className="muted">
-                  {checklist?.filename ?? "טרם יובאה טבלת בקרה"}
+                  {checklist.filename || "טרם יובאה טבלת בקרה"}
                 </p>
               </div>
               <label className="quality-file-button">
@@ -105,6 +121,7 @@ export default function QualityModule({
               </label>
               {checklist && (
                 <button
+                  disabled={!hasChecklist}
                   onClick={() =>
                     downloadExcel(
                       workbookBytes([
@@ -224,6 +241,13 @@ export default function QualityModule({
                       </td>
                     </tr>
                   ))}
+                {!checklist.rows.length && (
+                  <tr>
+                    <td colSpan={checklist.columns.length + 2}>
+                      טרם הוזנה טבלת בקרה. ניתן לייבא קובץ בקרה מקדימה לפרויקט.
+                    </td>
+                  </tr>
+                )}
               </Table>
               <p className="muted padded">
                 עמודת ההגשה המקורית נשמרת מהקובץ. סטטוס המעקב ניתן לעדכון בנפרד;

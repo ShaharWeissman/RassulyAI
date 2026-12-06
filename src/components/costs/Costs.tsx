@@ -102,6 +102,7 @@ export default function Costs({
           </button>
           <button
             className="primary"
+            disabled={!costs.length}
             onClick={() => {
               setDraft(costs.map((cost) => ({ ...cost })));
               setEditing(true);
@@ -123,7 +124,7 @@ export default function Costs({
         </p>
       )}
       <ProjectCostSummary project={project} costs={costs} />
-      {!!project.cost_workbook?.consultants.length && (
+      {
         <section className="panel">
           <div className="panel-heading">
             <h2>תכנון ויועצים</h2>
@@ -143,7 +144,7 @@ export default function Costs({
               "הערות",
             ]}
           >
-            {project.cost_workbook.consultants.map((row) => (
+            {(project.cost_workbook?.consultants ?? []).map((row) => (
               <tr key={row.id}>
                 <th scope="row">{row.name}</th>
                 <td>{row.order || "—"}</td>
@@ -161,9 +162,16 @@ export default function Costs({
                 <td>{row.note || "—"}</td>
               </tr>
             ))}
+            {!project.cost_workbook?.consultants.length && (
+              <tr>
+                <td colSpan={10}>
+                  טרם הוזנו נתוני יועצים. ניתן לייבא קובץ עלויות.
+                </td>
+              </tr>
+            )}
           </Table>
         </section>
-      )}
+      }
       <div className="cost-summary">
         {[
           ["חוזה קבלן", sum("contractual")],
@@ -173,7 +181,9 @@ export default function Costs({
         ].map(([label, value]) => (
           <div key={label}>
             <span className="muted">{label}</span>
-            <strong>{currency(Number(value))}</strong>
+            <strong>
+              {costs.length ? currency(Number(value)) : "טרם הוזן"}
+            </strong>
           </div>
         ))}
       </div>
@@ -264,14 +274,23 @@ export default function Costs({
                   <td>{cost.note || "—"}</td>
                 </tr>
               ))}
-              <tr className="total-row">
-                <td>סה״כ</td>
-                <td className="money">{currency(sum("contractual"))}</td>
-                <td className="money">{currency(sum("approved"))}</td>
-                <td className="money">{currency(sum("actual"))}</td>
-                <td className="money">{currency(sum("exceptions"))}</td>
-                <td />
-              </tr>
+              {!costs.length && (
+                <tr>
+                  <td colSpan={6}>
+                    טרם הוזנו עלויות. ניתן לייבא קובץ עלויות לפרויקט.
+                  </td>
+                </tr>
+              )}
+              {!!costs.length && (
+                <tr className="total-row">
+                  <td>סה״כ</td>
+                  <td className="money">{currency(sum("contractual"))}</td>
+                  <td className="money">{currency(sum("approved"))}</td>
+                  <td className="money">{currency(sum("actual"))}</td>
+                  <td className="money">{currency(sum("exceptions"))}</td>
+                  <td />
+                </tr>
+              )}
             </Table>
           )}
         </section>

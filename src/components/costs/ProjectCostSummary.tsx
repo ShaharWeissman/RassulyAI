@@ -8,6 +8,14 @@ export default function ProjectCostSummary({
   costs: ProjectCost[];
 }) {
   const totals = projectCostTotals(project, costs);
+  const extras = project.cost_workbook?.additional_costs ?? [];
+  const allocation =
+    extras.find((row) => row.label.includes("הקצב"))?.amount ?? null;
+  const preliminary =
+    extras.find((row) => row.label.includes("שלב מקדים"))?.amount ?? null;
+  const other = extras.filter(
+    (row) => !row.label.includes("הקצב") && !row.label.includes("שלב מקדים"),
+  );
   return (
     <section className="panel padded project-cost-summary">
       <div className="section-heading">
@@ -23,9 +31,14 @@ export default function ProjectCostSummary({
             ["תקציב מאושר", project.cost_workbook?.approved_budget ?? null],
             ["תכנון ויועצים", totals.consultants],
             ["פלוס / מינוס", totals.variance],
-            ...(project.cost_workbook?.additional_costs ?? []).map(
-              (row) => [row.label, row.amount] as const,
-            ),
+            ["הקצב", allocation],
+            ["שלב מקדים", preliminary],
+            [
+              "עלויות נוספות",
+              other.length
+                ? other.reduce((sum, row) => sum + row.amount, 0)
+                : null,
+            ],
             ["סה״כ ללא מע״מ", totals.beforeVat],
             ["אגרות", project.cost_workbook?.fees ?? null],
             ["מע״מ", totals.vat],
