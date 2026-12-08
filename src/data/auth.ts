@@ -1,3 +1,4 @@
+import { isVisibleProject } from "./projectVisibility";
 import type { Worker } from "../types";
 
 export const demoWorkers: Worker[] = [
@@ -23,6 +24,8 @@ export function assignedProjectIds(
   workerId: string,
 ) {
   return data.project_assignments
-    .filter((a) => a.worker_id === workerId)
+    .filter(
+      (a) => a.worker_id === workerId && isVisibleProject({ id: a.project_id }),
+    )
     .map((a) => a.project_id);
 }

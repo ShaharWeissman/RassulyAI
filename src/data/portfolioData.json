@@ -46,15 +46,6 @@
       "code": "SHAHAR-010"
     },
     {
-      "id": "shahar-11",
-      "name": "AI",
-      "client": "",
-      "status": "פעיל",
-      "current_stage": "טרם הוגדר",
-      "project_type": "",
-      "code": "SHAHAR-011"
-    },
-    {
       "id": "nave-5",
       "name": "מוריה -הנגשת מבני ציבור",
       "client": "מוריה",
@@ -155,10 +146,6 @@
     },
     {
       "project_id": "shahar-10",
-      "worker_id": "shahar"
-    },
-    {
-      "project_id": "shahar-11",
       "worker_id": "shahar"
     },
     {
@@ -300,26 +287,6 @@
       }
     },
     {
-      "project_id": "shahar-11",
-      "condition": "לא סווג",
-      "updated_at": "2026-10-29",
-      "short_status": "",
-      "manager_issue": "",
-      "detailed_status": "1. סוכם תאריך להצגת דמו / POC של האפלקציה \n2. המשך סבב משרדי ותחרות - נשלח במייל.\n3. 2.11 תתקיים פגישה עם אלדד על סקיל טבלת עלויות לצצורך אישורו כסקיל משרדי\n4. סוכם על פגישות סטטוס דו שבועיות",
-      "stage_due_date": "",
-      "budget": null,
-      "budget_notes": "",
-      "update_owner": "שחר",
-      "major_issues": "",
-      "followup_date": "",
-      "manager_notes": "",
-      "source": {
-        "workbook": "‏‏‏‏‏‏‏שחר -  טבלת סטטוס פרויקטים משרדית.xlsx",
-        "sheet": "שחר",
-        "row": 11
-      }
-    },
-    {
       "project_id": "nave-5",
       "condition": "לא סווג",
       "updated_at": "2024-06-06",
@@ -347,7 +314,7 @@
       "manager_issue": "",
       "detailed_status": "השלמת מגרש לביצוע \nחבילה ב' לשנת 2025 - חתימות לחוזה ביצוע ל-7 מגרשים נוספים.",
       "stage_due_date": "2023-01-15",
-      "budget": 1250000.0,
+      "budget": 1250000,
       "budget_notes": "",
       "update_owner": "נתנאל",
       "major_issues": "הכנסת קבלן ליעד 2025.\nבירוקרטיה מוריה לח-ן סופי",

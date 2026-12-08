@@ -1,3 +1,4 @@
+import { isVisibleProject } from "../data/projectVisibility";
 import { useEffect, useState } from "react";
 import { Badge, Field, Table } from "../components/ui";
 import FileSkillAction from "../components/ui/FileSkillAction";
@@ -66,6 +67,7 @@ export default function AdminOverview({
     w.projects
       .filter(
         (p) =>
+          isVisibleProject(p) &&
           (!client || p.client === client) &&
           (!status ||
             (section === "office"
@@ -405,10 +407,7 @@ export default function AdminOverview({
               );
             })}
           {section === "car" && (
-            <Table
-              caption={title}
-              headers={mileageHeaders}
-            >
+            <Table caption={title} headers={mileageHeaders}>
               {mileage.map(({ entry, worker, vehicle }) => (
                 <tr key={`${worker.id}/${entry.id}`}>
                   <td>{worker.name}</td>

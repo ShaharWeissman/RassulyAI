@@ -1,3 +1,4 @@
+import { isVisibleProject } from "./projectVisibility";
 import type { AppData, Project } from "../types";
 import { cloudClient, type CloudWorkspace } from "./cloudWorkspace";
 
@@ -14,7 +15,7 @@ export function listLocalProjects(data: AppData): CompanyProject[] {
   return data.project_assignments.flatMap(({ project_id, worker_id }) => {
     const project = data.projects.find((item) => item.id === project_id);
     const owner = data.workers.find((item) => item.id === worker_id);
-    if (!project || !owner) return [];
+    if (!project || !owner || !isVisibleProject(project)) return [];
     return [
       {
         id: project.id,
@@ -38,7 +39,7 @@ export async function listCloudProjects(): Promise<CompanyProject[]> {
   if (result.error?.code === "PGRST202")
     throw new Error("נדרש עדכון מסד הנתונים כדי להציג את פרויקטי החברה.");
   if (result.error) throw new Error("לא ניתן לטעון את פרויקטי החברה.");
-  return result.data as CompanyProject[];
+  return (result.data as CompanyProject[]).filter(isVisibleProject);
 }
 
 export async function pullCloudProject(

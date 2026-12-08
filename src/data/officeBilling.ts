@@ -1,3 +1,4 @@
+import { isVisibleProject } from "./projectVisibility";
 import { cloudClient } from "./cloudWorkspace";
 
 export const invoiceStatuses = {
@@ -86,7 +87,10 @@ export async function readBilling(month: string, monthsBack: number) {
   }
   if (!data?.permissions)
     throw new Error("יש להריץ את עדכון SQL לתהליך החשבונות בחמישה שלבים.");
-  return data as BillingData;
+  return {
+    ...data,
+    projects: (data as BillingData).projects.filter(isVisibleProject),
+  } as BillingData;
 }
 
 const messages: Record<string, string> = {

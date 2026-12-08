@@ -1,3 +1,4 @@
+import { removeLocalPlaceholder } from "./projectVisibility";
 import type { AppData } from "../types";
 import { mockData } from "./mockData";
 import { applyPresentationUpdates } from "./presentationUpdates";
@@ -9,6 +10,7 @@ export function loadWorkspace(): AppData {
     const value = localStorage.getItem(storageKey);
     if (value) {
       const stored = JSON.parse(value) as { version?: number; data?: AppData };
+      if (stored.data) stored.data = removeLocalPlaceholder(stored.data);
       if (
         (stored.version === 2 || stored.version === 3) &&
         stored.data &&
