@@ -4,9 +4,11 @@ import { Field, Icon, Modal } from "./index";
 export default function FileSkillAction({
   context,
   accept = ".xlsx,.xls,.csv,.pdf",
+  uploadOnly = false,
 }: {
   context: string;
   accept?: string;
+  uploadOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File>();
@@ -21,10 +23,14 @@ export default function FileSkillAction({
           setOpen(true);
         }}
       >
-        <Icon name="sparkles" size={16} /> העלאת קובץ והפעלת סקיל
+        <Icon name={uploadOnly ? "file" : "sparkles"} size={16} />{" "}
+        {uploadOnly ? "העלאת קובץ" : "העלאת קובץ והפעלת סקיל"}
       </button>
       {open && (
-        <Modal title={`קובץ לסקיל · ${context}`} onClose={() => setOpen(false)}>
+        <Modal
+          title={`${uploadOnly ? "העלאת קובץ" : "קובץ לסקיל"} · ${context}`}
+          onClose={() => setOpen(false)}
+        >
           <div className="form-grid">
             <Field label="בחירת קובץ" className="full">
               <input
@@ -55,7 +61,7 @@ export default function FileSkillAction({
                   )
                 }
               >
-                הפעלת סקיל
+                {uploadOnly ? "בחירת הקובץ" : "הפעלת סקיל"}
               </button>
               <button type="button" onClick={() => setOpen(false)}>
                 סגירה

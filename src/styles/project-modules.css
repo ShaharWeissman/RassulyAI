@@ -1,0 +1,212 @@
+.project-section-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px;
+  background: #e9efed;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+.project-section-tabs button {
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  padding: 10px 24px;
+  white-space: nowrap;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--muted);
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.project-section-tabs button[aria-selected="true"] {
+  color: white;
+  background: #147e88;
+  box-shadow: 0 3px 8px #147e8820;
+}
+.project-section-tabs button:hover:not([aria-selected="true"]) {
+  background: #dce9e5;
+  color: #15565f;
+}
+.project-tab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.project-tab-toolbar h3 {
+  margin: 0;
+}
+.project-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+}
+.project-checklist-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  background: white;
+  box-shadow: 0 4px 20px #12352f04;
+}
+.project-checklist-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.project-checklist-card h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.project-checklist-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.project-checklist-card li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: #f5f8f7;
+  border-radius: 9px;
+}
+.project-checklist-square {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px solid #b1c7c1;
+  border-radius: 5px;
+  background: white;
+}
+.cost-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.cost-overview-layout > .panel {
+  margin: 0;
+}
+.cost-composition {
+  display: grid;
+  gap: 15px;
+  margin-block: 20px;
+}
+.cost-composition-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.cost-composition-track {
+  height: 9px;
+  background: #e9efed;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.cost-composition-track span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #148591;
+}
+.cost-composition-track span.negative {
+  background: #b86453;
+}
+.cost-overview-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.cost-overview-totals > div {
+  padding: 12px;
+  background: #f1f7f5;
+  border-radius: 12px;
+}
+.cost-overview-totals dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cost-overview-totals dd {
+  margin: 6px 0 0;
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+.cost-detail-toggle {
+  padding: 18px;
+  margin-top: 16px;
+}
+.cost-detail-toggle > summary {
+  font-weight: 750;
+  cursor: pointer;
+}
+.cost-detail-toggle[open] > summary {
+  margin-bottom: 16px;
+}
+.project-cost-summary.project-cost-summary--compact .section-heading {
+  margin-bottom: 14px;
+}
+.project-cost-summary.project-cost-summary--compact .cost-summary {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.project-cost-summary.project-cost-summary--compact .cost-summary > div {
+  background: #f6f9f8;
+  border: 1px solid #dce8e4;
+  border-top: 3px solid #148591;
+  border-radius: 13px;
+  padding: 16px 14px;
+}
+.project-cost-summary.project-cost-summary--compact
+  .cost-summary
+  > div:first-child {
+  background: #eaf5f2;
+}
+.project-cost-summary.project-cost-summary--compact .cost-summary span {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: #526e68;
+}
+.project-cost-summary.project-cost-summary--compact .cost-summary strong {
+  font-size: clamp(1.1rem, 1.65vw, 1.65rem);
+  font-weight: 800;
+  margin-top: 9px;
+  white-space: normal;
+}
+@media (max-width: 850px) {
+  .cost-overview-layout {
+    grid-template-columns: 1fr;
+  }
+  .project-cost-summary.project-cost-summary--compact .cost-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .project-cost-summary.project-cost-summary--compact .cost-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .project-section-tabs button {
+    padding-inline: 18px;
+  }
+  .cost-overview-totals {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-section-tabs button {
+    transition: none;
+  }
+}

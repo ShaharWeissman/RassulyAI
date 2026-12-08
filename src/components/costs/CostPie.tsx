@@ -43,7 +43,11 @@ export default function CostPie({ costs }: { costs: ProjectCost[] }) {
         className="cost-pie"
         viewBox="0 0 240 240"
         role="img"
-        aria-label={`תרשים עוגה של עלויות לפי פרקים, סך הכול ${currency(total)}`}
+        aria-label={
+          costs.length
+            ? `תרשים עוגה של עלויות לפי פרקים, סך הכול ${currency(total)}`
+            : "תרשים עלויות לפי פרקים · טרם הוזנו נתונים"
+        }
       >
         <title>חלוקת עלויות הפרויקט לפי פרק</title>
         {!total ? (
@@ -69,8 +73,7 @@ export default function CostPie({ costs }: { costs: ProjectCost[] }) {
                   />
                 )}
                 <title>
-                  {s.cost.chapter}: {currency(s.cost[metric])} (
-                  {(s.fraction * 100).toFixed(1)}%)
+                  {`${s.cost.chapter}: ${currency(s.cost[metric])} (${(s.fraction * 100).toFixed(1)}%)`}
                 </title>
                 {s.fraction >= 0.07 && (
                   <text
@@ -90,7 +93,7 @@ export default function CostPie({ costs }: { costs: ProjectCost[] }) {
       </svg>
       <div className="pie-total">
         <span>סה״כ</span>
-        <strong>{currency(total)}</strong>
+        <strong>{costs.length ? currency(total) : "טרם הוזנו נתונים"}</strong>
       </div>
       <ul className="pie-legend">
         {sectors.map((s) => (

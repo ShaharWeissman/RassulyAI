@@ -1,3 +1,5 @@
+import FileSkillAction from "../components/ui/FileSkillAction";
+import CreateSkillAction from "../components/ui/CreateSkillAction";
 import { useState } from "react";
 import type {
   AppData,
@@ -178,16 +180,38 @@ export default function ProjectWorkspace({
         role="tabpanel"
         aria-label={projectModules[module as ProjectDestination]}
       >
+        {module !== "costs" && module !== "quality" && (
+          <div className="project-tab-toolbar">
+            <span />
+            <div className="inline-actions">
+              {module !== "schedule" && (
+                <FileSkillAction
+                  uploadOnly
+                  accept={
+                    module === "protocols" ? ".pdf,.docx,.xlsx,.txt" : undefined
+                  }
+                  context={projectModules[module as ProjectDestination]}
+                />
+              )}
+              <CreateSkillAction
+                context={projectModules[module as ProjectDestination]}
+                projectName={p.name}
+                scope={p.id + "-" + module}
+              />
+            </div>
+          </div>
+        )}
         {module === "data" && (
           <>
             <ProjectData project={p} onSave={onProjectSave} />
-            <ProjectCostSummary project={p} costs={costs} />
+            <ProjectCostSummary project={p} costs={costs} compact />
           </>
         )}{" "}
         {module === "quality" && (
           <QualityModule
             key={p.id}
             project={p}
+            chapters={costs.map((cost) => cost.chapter)}
             workspaceId={data.workers[0]?.id ?? ""}
             onSave={onProjectSave}
           />

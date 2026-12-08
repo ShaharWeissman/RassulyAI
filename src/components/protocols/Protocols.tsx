@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Protocol, ProtocolItem, TaskStatus } from "../../types";
 import { Badge, Empty, Field, Options } from "../ui";
 import { cloudClient } from "../../data/cloudWorkspace";
-import FileSkillAction from "../ui/FileSkillAction";
 const newItem = (): ProtocolItem => ({
   id: crypto.randomUUID(),
   title: "",
@@ -69,10 +68,6 @@ export default function Protocols({
             <p className="muted">סיכומים, החלטות ומשימות להמשך</p>
           </div>
           <div className="inline-actions">
-            <FileSkillAction
-              context="פרוטוקולים"
-              accept=".pdf,.docx,.xlsx,.txt"
-            />
             <button
               className="primary"
               disabled={transcribing}

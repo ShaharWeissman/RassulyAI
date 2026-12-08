@@ -13,9 +13,11 @@ const money = new Intl.NumberFormat("he-IL", {
 export default function CostWorkbookImport({
   projectId,
   onSave,
+  label = "ייבוא קובץ עלויות",
 }: {
   projectId: string;
   onSave: (data: ProjectCostImport) => void;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<ProjectCostImport>();
@@ -31,7 +33,7 @@ export default function CostWorkbookImport({
           setOpen(true);
         }}
       >
-        <Icon name="file" size={16} /> ייבוא קובץ עלויות
+        <Icon name="file" size={16} /> {label}
       </button>
       {open && (
         <Modal

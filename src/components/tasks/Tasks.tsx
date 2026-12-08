@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { RequirementTask, TaskStatus } from "../../types";
 import { Badge, Empty, Field, Modal, Options } from "../ui";
-import FileSkillAction from "../ui/FileSkillAction";
 import "../../styles/organization-tasks.css";
 const statuses = ["פתוח", "בטיפול", "הושלם"] as const;
 const statusLabel = (status: TaskStatus) =>
@@ -80,7 +79,6 @@ export default function Tasks({
             <p className="muted">אחריות, תאריכי יעד ומעקב ביצוע</p>
           </div>
           <div className="inline-actions">
-            <FileSkillAction context="משימות פרויקט" />
             <button className="primary" onClick={() => setAdding(true)}>
               {isAdmin ? "הקצאת משימת מנהל" : "הוספת משימה לעצמי"}
             </button>

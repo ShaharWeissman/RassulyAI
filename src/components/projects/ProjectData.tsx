@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { Project } from "../../types";
-import FileSkillAction from "../ui/FileSkillAction";
 import { stages } from "../../types";
 import { Badge, Field, Icon, Modal, Options } from "../ui";
 export default function ProjectData({
@@ -21,7 +20,6 @@ export default function ProjectData({
             <p className="muted">פרטי הפרויקט והשלב הנוכחי</p>
           </div>
           <div className="inline-actions">
-            <FileSkillAction context="נתוני פרויקט" />
             <button
               onClick={() => {
                 setDraft(project);
