@@ -5,7 +5,9 @@ import { Badge, Field, Icon, Modal, Options } from "../ui";
 export default function ProjectData({
   project,
   onSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   project: Project;
   onSave: (p: Project) => void;
 }) {
@@ -21,6 +23,7 @@ export default function ProjectData({
           </div>
           <div className="inline-actions">
             <button
+              disabled={readOnly}
               onClick={() => {
                 setDraft(project);
                 setEditing(true);

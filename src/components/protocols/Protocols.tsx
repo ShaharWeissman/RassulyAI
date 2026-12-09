@@ -14,7 +14,9 @@ export default function Protocols({
   workspaceId,
   protocols,
   onSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   projectId: string;
   workspaceId: string;
   protocols: Protocol[];
@@ -70,7 +72,7 @@ export default function Protocols({
           <div className="inline-actions">
             <button
               className="primary"
-              disabled={transcribing}
+              disabled={transcribing || readOnly}
               onClick={() => {
                 setItems([newItem()]);
                 setAudio(undefined);
@@ -178,7 +180,7 @@ export default function Protocols({
                     <input
                       type="file"
                       accept=".mp3,.mp4,.mpeg,.mpga,.m4a,.wav,.webm"
-                      disabled={transcribing}
+                      disabled={transcribing || readOnly}
                       onChange={(event) => {
                         setAudio(event.target.files?.[0]);
                         setTranscriptionError("");
@@ -207,7 +209,7 @@ export default function Protocols({
                 <textarea
                   rows={7}
                   value={transcript}
-                  disabled={transcribing}
+                  disabled={transcribing || readOnly}
                   onChange={(event) => setTranscript(event.target.value)}
                 />
               </Field>

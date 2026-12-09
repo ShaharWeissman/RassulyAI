@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CostVarianceItem, Project, ProjectCost } from "../../types";
 import { Badge, Field, Modal, Table } from "../ui";
+import ContractorInvoices from "./ContractorInvoices";
 import ModuleTabs from "../ui/ModuleTabs";
 import CreateSkillAction from "../ui/CreateSkillAction";
 import CostOverview from "./CostOverview";
@@ -27,6 +28,7 @@ const tabs = [
   { id: "summary", label: "ריכוז" },
   { id: "planning", label: "תכנון" },
   { id: "variance", label: "פלוס מינוס" },
+  { id: "invoices", label: "חשבונות קבלן" },
 ] as const;
 export default function Costs({
   project,
@@ -35,20 +37,26 @@ export default function Costs({
   onSave,
   onVarianceSave,
   onImport,
+  onInvoicesSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   project: Project;
   costs: ProjectCost[];
   sourceBudget: number | null;
   onSave: (costs: ProjectCost[]) => void;
   onVarianceSave: (items: CostVarianceItem[]) => void;
   onImport: (data: ProjectCostImport) => void;
+  onInvoicesSave: (
+    invoices: NonNullable<Project["contractor_invoices"]>,
+  ) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(costs);
   const [error, setError] = useState("");
-  const [view, setView] = useState<"summary" | "planning" | "variance">(
-    "summary",
-  );
+  const [view, setView] = useState<
+    "summary" | "planning" | "variance" | "invoices"
+  >("summary");
   const [comparison, setComparison] = useState<"approved" | "actual">(
     "approved",
   );
@@ -116,11 +124,14 @@ export default function Costs({
         <div className="project-tab-toolbar">
           <h3>{context}</h3>
           <div className="inline-actions">
-            <CostWorkbookImport
-              label="העלאת קובץ"
-              projectId={project.id}
-              onSave={onImport}
-            />
+            {view !== "invoices" && (
+              <CostWorkbookImport
+                label="העלאת קובץ"
+                disabled={readOnly}
+                projectId={project.id}
+                onSave={onImport}
+              />
+            )}
             <CreateSkillAction
               context={"עלויות · " + context}
               projectName={project.name}
@@ -129,7 +140,7 @@ export default function Costs({
             {view === "summary" && (
               <button
                 className="primary"
-                disabled={!costs.length}
+                disabled={readOnly || !costs.length}
                 onClick={() => {
                   setDraft(costs.map((cost) => ({ ...cost })));
                   setEditing(true);
@@ -149,6 +160,13 @@ export default function Costs({
           <p className="error" role="alert">
             {error}
           </p>
+        )}
+        {view === "invoices" && (
+          <ContractorInvoices
+            invoices={project.contractor_invoices ?? []}
+            onSave={onInvoicesSave}
+            readOnly={readOnly}
+          />
         )}
         {view === "planning" && <PlanningCosts project={project} />}
         {view === "summary" && (
@@ -218,6 +236,7 @@ export default function Costs({
             <CostVarianceItems
               items={project.variance_items ?? []}
               onSave={onVarianceSave}
+              readOnly={readOnly}
             />
             <details className="panel cost-detail-toggle">
               <summary>השוואה לחוזה לפי פרקים</summary>

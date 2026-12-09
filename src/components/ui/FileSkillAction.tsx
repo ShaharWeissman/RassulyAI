@@ -5,10 +5,12 @@ export default function FileSkillAction({
   context,
   accept = ".xlsx,.xls,.csv,.pdf",
   uploadOnly = false,
+  disabled = false,
 }: {
   context: string;
   accept?: string;
   uploadOnly?: boolean;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File>();
@@ -16,6 +18,7 @@ export default function FileSkillAction({
   return (
     <>
       <button
+        disabled={disabled}
         type="button"
         onClick={() => {
           setFile(undefined);

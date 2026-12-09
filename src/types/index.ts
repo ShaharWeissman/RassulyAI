@@ -30,8 +30,25 @@ export interface Project {
   schedule?: ProjectSchedule;
   quality_reports?: QualityReport[];
   quality_checklist?: QualityChecklist;
+  contract_checklists?: Record<string, ContractChecklistItem[]>;
+  contractor_invoices?: ContractorInvoice[];
   cost_workbook?: CostWorkbook;
   transferred_from?: string;
+}
+export interface ContractChecklistItem {
+  id: string;
+  title: string;
+  note: string;
+  done: boolean;
+}
+export interface ContractorInvoice {
+  id: string;
+  filename: string;
+  number: string;
+  date: string;
+  imported_at: string;
+  chapters: { chapter: string; amount: number }[];
+  declared_total: number | null;
 }
 export interface QualityChecklist {
   filename: string;

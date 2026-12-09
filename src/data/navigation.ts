@@ -7,7 +7,8 @@ export type PageDestination =
   | "car"
   | "personal"
   | "tasks"
-  | "contacts";
+  | "contacts"
+  | "skills";
 export const projectModules = {
   data: "נתוני פרויקט",
   costs: "עלויות פרויקט",
@@ -17,6 +18,18 @@ export const projectModules = {
   office: "סטטוס פרויקט משרדית",
   quality: "איכות",
 } as const;
+export const projectManagementTabs = [
+  { id: "tasks", label: "משימות" },
+  { id: "protocols", label: "פרוטוקולים" },
+  { id: "office", label: "סטטוס פרויקטים משרדי" },
+] as const;
+export const primaryProjectModules = [
+  { id: "data", label: "נתוני פרויקט" },
+  { id: "costs", label: "עלויות פרויקט" },
+  { id: "schedule", label: "לוחות זמנים" },
+  { id: "management", label: "ניהול" },
+  { id: "quality", label: "איכות" },
+] as const;
 export type ProjectDestination = keyof typeof projectModules;
 type Destination = { page: PageDestination } | { module: ProjectDestination };
 export type NavigationItem = {
@@ -111,6 +124,12 @@ const groups: NavigationGroup[] = [
     icon: "status",
     items: [
       {
+        id: "organization-skills",
+        label: "סקילים ארגוניים",
+        icon: "sparkles",
+        target: { page: "skills" },
+      },
+      {
         id: "office-status",
         label: "סטטוס פרויקטים משרדי",
         icon: "status",
@@ -171,21 +190,6 @@ const groups: NavigationGroup[] = [
         target: { page: "contacts" },
       },
       { id: "external", label: "אנשי קשר חיצוניים", icon: "building" },
-    ],
-  },
-  {
-    id: "tools",
-    label: "כלים חכמים",
-    icon: "sparkles",
-    items: [
-      { id: "skills", label: "Skills ארגוניים", icon: "grid" },
-      {
-        id: "transcribe",
-        label: "תמלול ישיבה בפרוטוקול",
-        icon: "file",
-        target: { module: "protocols" },
-      },
-      { id: "document-ai", label: "כלי AI ועיבוד מסמכים", icon: "sparkles" },
     ],
   },
   {

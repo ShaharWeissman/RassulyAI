@@ -16,7 +16,9 @@ const currency = new Intl.NumberFormat("he-IL", {
 export default function CostVarianceItems({
   items,
   onSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   items: CostVarianceItem[];
   onSave: (items: CostVarianceItem[]) => void;
 }) {
@@ -35,6 +37,7 @@ export default function CostVarianceItems({
         </div>
         <button
           className="primary"
+          disabled={readOnly}
           type="button"
           onClick={() => setEditing("new")}
         >
@@ -106,7 +109,11 @@ export default function CostVarianceItems({
             </td>
             <td>{item.note || "—"}</td>
             <td>
-              <button type="button" onClick={() => setEditing(item)}>
+              <button
+                type="button"
+                disabled={readOnly}
+                onClick={() => setEditing(item)}
+              >
                 עריכה
               </button>
             </td>

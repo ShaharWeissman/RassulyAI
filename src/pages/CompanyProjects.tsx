@@ -12,7 +12,6 @@ export default function CompanyProjects({
   onHome,
   onOpen,
   onPull,
-  canOpenOtherProjects,
 }: {
   localProjects?: CompanyProject[];
   workerId: string;
@@ -20,7 +19,6 @@ export default function CompanyProjects({
   onHome: () => void;
   onOpen: (project: CompanyProject) => void;
   onPull: (project: CompanyProject) => Promise<void>;
-  canOpenOtherProjects: boolean;
 }) {
   const [remoteProjects, setRemoteProjects] = useState<CompanyProject[]>();
   const [error, setError] = useState("");
@@ -94,7 +92,7 @@ export default function CompanyProjects({
     }
   }
   return (
-    <>
+    <div className="company-projects">
       <div className="page-heading">
         <h1>כלל הפרויקטים בחברה</h1>
         <div className="inline-actions">
@@ -164,7 +162,14 @@ export default function CompanyProjects({
             >
               {visible.map((project) => (
                 <tr key={project.id}>
-                  <th scope="row">{project.name}</th>
+                  <th scope="row">
+                    <button
+                      className="company-project-link"
+                      onClick={() => onOpen(project)}
+                    >
+                      {project.name}
+                    </button>
+                  </th>
                   <td>{project.client || "לא צוין"}</td>
                   <td>
                     <Badge>{project.status}</Badge>
@@ -179,12 +184,6 @@ export default function CompanyProjects({
                   </td>
                   <td>
                     <div className="inline-actions">
-                      {(project.owner_id === workerId ||
-                        canOpenOtherProjects) && (
-                        <button type="button" onClick={() => onOpen(project)}>
-                          פתיחת פרויקט
-                        </button>
-                      )}
                       {project.owner_id !== workerId && (
                         <button
                           type="button"
@@ -193,7 +192,7 @@ export default function CompanyProjects({
                             setSelected(project);
                           }}
                         >
-                          משוך פרויקט אליי
+                          שיוך פרויקט
                         </button>
                       )}
                     </div>
@@ -208,7 +207,7 @@ export default function CompanyProjects({
       )}
       {selected && (
         <Modal
-          title="העברת פרויקט לטיפולך"
+          title="שיוך פרויקט"
           onClose={() => {
             if (!busy) {
               setSelected(undefined);
@@ -217,7 +216,7 @@ export default function CompanyProjects({
           }}
         >
           <p>
-            האם להעביר את <strong>{selected.name}</strong> מאחריות{" "}
+            האם לשייך את <strong>{selected.name}</strong> מאחריות{" "}
             {selected.owner_name} לטיפולך?
           </p>
           {error && (
@@ -232,7 +231,7 @@ export default function CompanyProjects({
               disabled={busy}
               onClick={() => void confirmPull(selected)}
             >
-              {busy ? "מעביר…" : "אישור העברה"}
+              {busy ? "מעביר…" : "אשר"}
             </button>
             <button
               type="button"
@@ -242,11 +241,11 @@ export default function CompanyProjects({
                 setError("");
               }}
             >
-              ביטול
+              בטל
             </button>
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

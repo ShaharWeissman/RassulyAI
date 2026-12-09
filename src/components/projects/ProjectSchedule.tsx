@@ -74,8 +74,10 @@ export default function ProjectSchedule({
   stage,
   value,
   onSave,
+  readOnly = false,
 }: {
   projectId: string;
+  readOnly?: boolean;
   stage: string;
   value?: Schedule;
   onSave: (value: Schedule) => void;
@@ -129,11 +131,16 @@ export default function ProjectSchedule({
             <button
               type="button"
               className="primary"
+              disabled={readOnly}
               onClick={() => open("import")}
             >
               <Icon name="file" size={17} /> העלאת לוז קבלן
             </button>
-            <button type="button" onClick={() => open("edit")}>
+            <button
+              type="button"
+              disabled={readOnly}
+              onClick={() => open("edit")}
+            >
               <Icon name="edit" size={17} /> עריכת נתוני לוחות זמנים
             </button>
           </div>

@@ -7,8 +7,10 @@ export default function OfficeStatusCard({
   value,
   projectName,
   onSave,
+  readOnly = false,
   onOpen,
 }: {
+  readOnly?: boolean;
   value: OfficeProjectStatus;
   projectName: string;
   onSave: (status: OfficeProjectStatus) => void;
@@ -75,7 +77,11 @@ export default function OfficeStatusCard({
         )}
         <div className="latest-update-action">
           <span className="muted">יש עדכון חדש בפרויקט?</span>
-          <button className="primary" onClick={() => setEditing(true)}>
+          <button
+            className="primary"
+            disabled={readOnly}
+            onClick={() => setEditing(true)}
+          >
             עדכון סטטוס
           </button>
         </div>

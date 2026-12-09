@@ -1,0 +1,115 @@
+.skills-statistics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.skills-statistics > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 22px;
+  background: #eaf4f0;
+  border: 1px solid #d6e5de;
+  border-radius: 16px;
+}
+.skills-statistics strong {
+  font-size: 1.7rem;
+  color: #156773;
+}
+.skills-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 14px;
+}
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: white;
+  transition:
+    transform 160ms,
+    box-shadow 160ms;
+}
+.skill-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px #12352f0b;
+}
+.skill-card header,
+.skill-card footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.skill-card h2 {
+  font-size: 1.15rem;
+  margin: 18px 0 8px;
+}
+.skill-card p {
+  color: #5a726d;
+  line-height: 1.65;
+}
+.skill-output {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding: 12px;
+  background: #f3f8f6;
+  border-radius: 12px;
+}
+.skill-output span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.skill-card footer {
+  margin-top: 18px;
+}
+.skill-status {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 5px 10px;
+  background: #eef3f1;
+}
+.skill-status.approved {
+  color: #176d52;
+  background: #e4f3e9;
+}
+.skill-status.review {
+  color: #896511;
+  background: #fff2d5;
+}
+.skill-details dt {
+  font-weight: 750;
+  margin-top: 16px;
+}
+.skill-details dd {
+  margin: 6px 0;
+  line-height: 1.6;
+}
+@media (max-width: 650px) {
+  .skills-filters,
+  .skills-statistics {
+    grid-template-columns: 1fr;
+  }
+  .skills-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skill-card {
+    transition: none;
+  }
+  .skill-card:hover {
+    transform: none;
+  }
+}

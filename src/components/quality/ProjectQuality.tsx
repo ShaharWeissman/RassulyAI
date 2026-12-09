@@ -26,7 +26,9 @@ export default function ProjectQuality({
   project,
   workspaceId,
   onSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   project: Project;
   workspaceId: string;
   onSave: (reports: QualityReport[]) => void;
@@ -150,6 +152,7 @@ export default function ProjectQuality({
         </div>
         <button
           className="primary"
+          disabled={readOnly}
           onClick={() => {
             setDraft(blankReport());
             setError("");
@@ -188,266 +191,270 @@ export default function ProjectQuality({
         ))}
       {draft && (
         <>
-          <section className="panel padded form-grid">
-            <Field label="פרויקט">
-              <input value={project.name} readOnly />
-            </Field>
-            <Field label="תאריך סיור">
-              <input
-                type="date"
-                value={draft.date}
-                onChange={(e) => update({ date: e.target.value })}
-              />
-            </Field>
-            <Field label="מיקום">
-              <input
-                value={draft.location}
-                onChange={(e) => update({ location: e.target.value })}
-              />
-            </Field>
-            <Field label="קבלן / גורם מטפל">
-              <input
-                list="quality-contractors"
-                value={draft.contractor}
-                onChange={(e) => update({ contractor: e.target.value })}
-              />
-              <datalist id="quality-contractors">
-                {[
-                  ...new Set(reports.map((r) => r.contractor).filter(Boolean)),
-                ].map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </datalist>
-            </Field>
-            <Field label="אחריות">
-              <select
-                value={draft.responsibility}
-                onChange={(e) =>
-                  update({
-                    responsibility: e.target
-                      .value as QualityReport["responsibility"],
-                  })
-                }
-              >
-                <option value="unknown">לא ידועה</option>
-                <option value="contractor">הקבלן המבצע</option>
-                <option value="other">גורם אחר</option>
-              </select>
-            </Field>
-            <Field label="תיאור האירוע" className="full">
-              <textarea
-                rows={2}
-                maxLength={3000}
-                value={draft.context}
-                onChange={(e) => update({ context: e.target.value })}
-              />
-            </Field>
-          </section>
-          <section className="panel padded">
-            <div className="section-heading">
-              <h3>תמונות מהשטח</h3>
-              <div className="inline-actions">
-                <label className="quality-file-button">
-                  העלאת תמונות
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={busy}
-                    onChange={(e) => {
-                      void upload(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                <label className="quality-file-button">
-                  צילום תמונה
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    disabled={busy}
-                    onChange={(e) => {
-                      void upload(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-            <div className="quality-photos">
-              {draft.photos.map((photo, index) => (
-                <figure key={photo.id}>
-                  <img src={photo.data} alt={`תמונה ${index + 1}`} />
-                  <figcaption>תמונה {index + 1}</figcaption>
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      update({
-                        photos: draft.photos.filter((p) => p.id !== photo.id),
-                        findings: draft.findings.map((finding) =>
-                          finding.photoId === photo.id
-                            ? { ...finding, photoId: "", selected: false }
-                            : finding,
-                        ),
-                      })
-                    }
-                  >
-                    הסרה
-                  </button>
-                </figure>
-              ))}
-            </div>
-            <button
-              disabled={busy || !draft.photos.length}
-              onClick={() => void analyze()}
-            >
-              ניתוח תמונות באמצעות AI
-            </button>
-            <p className="muted">
-              הניתוח יוצר הצעות לבחירה ולעריכה לפני ההפקה.
-            </p>
-          </section>
-          <section className="panel padded">
-            <h3>ממצאים לבחירת המפקח</h3>
-            {draft.findings.map((item) => (
-              <div className="quality-finding" key={item.id}>
+          <fieldset className="quality-readonly-fields" disabled={readOnly}>
+            <section className="panel padded form-grid">
+              <Field label="פרויקט">
+                <input value={project.name} readOnly />
+              </Field>
+              <Field label="תאריך סיור">
                 <input
-                  aria-label="הכללת ממצא בדוח"
-                  type="checkbox"
-                  checked={item.selected}
-                  onChange={(e) =>
-                    update({
-                      findings: draft.findings.map((f) =>
-                        f.id === item.id
-                          ? { ...f, selected: e.target.checked }
-                          : f,
-                      ),
-                    })
-                  }
+                  type="date"
+                  value={draft.date}
+                  onChange={(e) => update({ date: e.target.value })}
                 />
+              </Field>
+              <Field label="מיקום">
                 <input
-                  aria-label="ממצא"
-                  maxLength={500}
-                  value={item.text}
-                  onChange={(e) =>
-                    update({
-                      findings: draft.findings.map((f) =>
-                        f.id === item.id ? { ...f, text: e.target.value } : f,
-                      ),
-                    })
-                  }
+                  value={draft.location}
+                  onChange={(e) => update({ location: e.target.value })}
                 />
+              </Field>
+              <Field label="קבלן / גורם מטפל">
+                <input
+                  list="quality-contractors"
+                  value={draft.contractor}
+                  onChange={(e) => update({ contractor: e.target.value })}
+                />
+                <datalist id="quality-contractors">
+                  {[
+                    ...new Set(
+                      reports.map((r) => r.contractor).filter(Boolean),
+                    ),
+                  ].map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </datalist>
+              </Field>
+              <Field label="אחריות">
                 <select
-                  aria-label="תמונה קשורה"
-                  value={item.photoId}
+                  value={draft.responsibility}
                   onChange={(e) =>
                     update({
-                      findings: draft.findings.map((f) =>
-                        f.id === item.id
-                          ? { ...f, photoId: e.target.value }
-                          : f,
-                      ),
+                      responsibility: e.target
+                        .value as QualityReport["responsibility"],
                     })
                   }
                 >
-                  <option value="">ללא תמונה</option>
-                  {draft.photos.map((photo, index) => (
-                    <option key={photo.id} value={photo.id}>
-                      תמונה {index + 1}
-                    </option>
-                  ))}
+                  <option value="unknown">לא ידועה</option>
+                  <option value="contractor">הקבלן המבצע</option>
+                  <option value="other">גורם אחר</option>
                 </select>
-                <label>
+              </Field>
+              <Field label="תיאור האירוע" className="full">
+                <textarea
+                  rows={2}
+                  maxLength={3000}
+                  value={draft.context}
+                  onChange={(e) => update({ context: e.target.value })}
+                />
+              </Field>
+            </section>
+            <section className="panel padded">
+              <div className="section-heading">
+                <h3>תמונות מהשטח</h3>
+                <div className="inline-actions">
+                  <label className="quality-file-button">
+                    העלאת תמונות
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={busy}
+                      onChange={(e) => {
+                        void upload(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <label className="quality-file-button">
+                    צילום תמונה
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={busy}
+                      onChange={(e) => {
+                        void upload(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="quality-photos">
+                {draft.photos.map((photo, index) => (
+                  <figure key={photo.id}>
+                    <img src={photo.data} alt={`תמונה ${index + 1}`} />
+                    <figcaption>תמונה {index + 1}</figcaption>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        update({
+                          photos: draft.photos.filter((p) => p.id !== photo.id),
+                          findings: draft.findings.map((finding) =>
+                            finding.photoId === photo.id
+                              ? { ...finding, photoId: "", selected: false }
+                              : finding,
+                          ),
+                        })
+                      }
+                    >
+                      הסרה
+                    </button>
+                  </figure>
+                ))}
+              </div>
+              <button
+                disabled={busy || !draft.photos.length}
+                onClick={() => void analyze()}
+              >
+                ניתוח תמונות באמצעות AI
+              </button>
+              <p className="muted">
+                הניתוח יוצר הצעות לבחירה ולעריכה לפני ההפקה.
+              </p>
+            </section>
+            <section className="panel padded">
+              <h3>ממצאים לבחירת המפקח</h3>
+              {draft.findings.map((item) => (
+                <div className="quality-finding" key={item.id}>
                   <input
+                    aria-label="הכללת ממצא בדוח"
                     type="checkbox"
-                    checked={item.safety}
+                    checked={item.selected}
                     onChange={(e) =>
                       update({
                         findings: draft.findings.map((f) =>
                           f.id === item.id
-                            ? { ...f, safety: e.target.checked }
+                            ? { ...f, selected: e.target.checked }
                             : f,
                         ),
                       })
                     }
-                  />{" "}
-                  בטיחות
-                </label>
-              </div>
-            ))}
-            <button
-              onClick={() =>
-                update({
-                  findings: [
-                    ...draft.findings,
-                    {
-                      id: crypto.randomUUID(),
-                      text: "",
-                      photoId: "",
-                      safety: false,
-                      selected: true,
-                    },
-                  ],
-                })
-              }
-            >
-              הוספת ממצא
-            </button>
-          </section>
-          <section className="panel padded">
-            <h3>פעולות נדרשות</h3>
-            {draft.actions.map((item) => (
-              <div className="quality-finding" key={item.id}>
-                <input
-                  aria-label="הכללת פעולה בדוח"
-                  type="checkbox"
-                  checked={item.selected}
-                  onChange={(e) =>
-                    update({
-                      actions: draft.actions.map((a) =>
-                        a.id === item.id
-                          ? { ...a, selected: e.target.checked }
-                          : a,
-                      ),
-                    })
-                  }
+                  />
+                  <input
+                    aria-label="ממצא"
+                    maxLength={500}
+                    value={item.text}
+                    onChange={(e) =>
+                      update({
+                        findings: draft.findings.map((f) =>
+                          f.id === item.id ? { ...f, text: e.target.value } : f,
+                        ),
+                      })
+                    }
+                  />
+                  <select
+                    aria-label="תמונה קשורה"
+                    value={item.photoId}
+                    onChange={(e) =>
+                      update({
+                        findings: draft.findings.map((f) =>
+                          f.id === item.id
+                            ? { ...f, photoId: e.target.value }
+                            : f,
+                        ),
+                      })
+                    }
+                  >
+                    <option value="">ללא תמונה</option>
+                    {draft.photos.map((photo, index) => (
+                      <option key={photo.id} value={photo.id}>
+                        תמונה {index + 1}
+                      </option>
+                    ))}
+                  </select>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={item.safety}
+                      onChange={(e) =>
+                        update({
+                          findings: draft.findings.map((f) =>
+                            f.id === item.id
+                              ? { ...f, safety: e.target.checked }
+                              : f,
+                          ),
+                        })
+                      }
+                    />{" "}
+                    בטיחות
+                  </label>
+                </div>
+              ))}
+              <button
+                onClick={() =>
+                  update({
+                    findings: [
+                      ...draft.findings,
+                      {
+                        id: crypto.randomUUID(),
+                        text: "",
+                        photoId: "",
+                        safety: false,
+                        selected: true,
+                      },
+                    ],
+                  })
+                }
+              >
+                הוספת ממצא
+              </button>
+            </section>
+            <section className="panel padded">
+              <h3>פעולות נדרשות</h3>
+              {draft.actions.map((item) => (
+                <div className="quality-finding" key={item.id}>
+                  <input
+                    aria-label="הכללת פעולה בדוח"
+                    type="checkbox"
+                    checked={item.selected}
+                    onChange={(e) =>
+                      update({
+                        actions: draft.actions.map((a) =>
+                          a.id === item.id
+                            ? { ...a, selected: e.target.checked }
+                            : a,
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    aria-label="פעולה נדרשת"
+                    maxLength={500}
+                    value={item.text}
+                    onChange={(e) =>
+                      update({
+                        actions: draft.actions.map((a) =>
+                          a.id === item.id ? { ...a, text: e.target.value } : a,
+                        ),
+                      })
+                    }
+                  />
+                </div>
+              ))}
+              <button
+                onClick={() =>
+                  update({
+                    actions: [
+                      ...draft.actions,
+                      { id: crypto.randomUUID(), text: "", selected: true },
+                    ],
+                  })
+                }
+              >
+                הוספת פעולה
+              </button>
+              <Field label="דרישת המפקח">
+                <textarea
+                  rows={3}
+                  maxLength={3000}
+                  value={draft.instruction}
+                  onChange={(e) => update({ instruction: e.target.value })}
                 />
-                <input
-                  aria-label="פעולה נדרשת"
-                  maxLength={500}
-                  value={item.text}
-                  onChange={(e) =>
-                    update({
-                      actions: draft.actions.map((a) =>
-                        a.id === item.id ? { ...a, text: e.target.value } : a,
-                      ),
-                    })
-                  }
-                />
-              </div>
-            ))}
-            <button
-              onClick={() =>
-                update({
-                  actions: [
-                    ...draft.actions,
-                    { id: crypto.randomUUID(), text: "", selected: true },
-                  ],
-                })
-              }
-            >
-              הוספת פעולה
-            </button>
-            <Field label="דרישת המפקח">
-              <textarea
-                rows={3}
-                maxLength={3000}
-                value={draft.instruction}
-                onChange={(e) => update({ instruction: e.target.value })}
-              />
-            </Field>
-          </section>
+              </Field>
+            </section>
+          </fieldset>
           {error && (
             <p className="notice" role="alert">
               {error}
@@ -455,7 +462,11 @@ export default function ProjectQuality({
           )}
           {busy && <p role="status">מעבד תמונות…</p>}
           <div className="inline-actions">
-            <button className="primary" disabled={busy} onClick={save}>
+            <button
+              className="primary"
+              disabled={busy || readOnly}
+              onClick={save}
+            >
               שמירת סיור
             </button>
             <button

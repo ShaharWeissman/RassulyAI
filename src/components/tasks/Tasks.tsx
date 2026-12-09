@@ -20,7 +20,9 @@ export default function Tasks({
   onSave,
   managerTasks,
   onManagerTasksSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   projectId: string;
   assignee: string;
   isAdmin: boolean;
@@ -79,7 +81,11 @@ export default function Tasks({
             <p className="muted">אחריות, תאריכי יעד ומעקב ביצוע</p>
           </div>
           <div className="inline-actions">
-            <button className="primary" onClick={() => setAdding(true)}>
+            <button
+              className="primary"
+              disabled={readOnly}
+              onClick={() => setAdding(true)}
+            >
               {isAdmin ? "הקצאת משימת מנהל" : "הוספת משימה לעצמי"}
             </button>
           </div>
@@ -122,6 +128,7 @@ export default function Tasks({
                           <p className="preserve-whitespace">{task.note}</p>
                         )}
                         <select
+                          disabled={readOnly}
                           className="table-select"
                           aria-label={`סטטוס ${task.title}`}
                           value={taskGroup(task.status)}

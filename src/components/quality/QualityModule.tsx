@@ -20,7 +20,9 @@ export default function QualityModule({
   workspaceId,
   chapters = [],
   onSave,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   project: Project;
   workspaceId: string;
   chapters?: string[];
@@ -56,6 +58,7 @@ export default function QualityModule({
     id: string,
     patch: Partial<QualityChecklist["rows"][number]>,
   ) => {
+    if (readOnly) return;
     if (checklist)
       onSave({
         ...project,
@@ -87,6 +90,7 @@ export default function QualityModule({
             <div className="inline-actions">
               <FileSkillAction
                 uploadOnly
+                disabled={readOnly}
                 accept={
                   tab === "inspections"
                     ? ".jpg,.jpeg,.png,.webp,.pdf"
@@ -112,12 +116,18 @@ export default function QualityModule({
           <ProjectQuality
             project={project}
             workspaceId={workspaceId}
+            readOnly={readOnly}
             onSave={(quality_reports) =>
               onSave({ ...project, quality_reports })
             }
           />
         ) : tab === "contract" ? (
-          <ContractChecklists chapters={chapters} />
+          <ContractChecklists
+            chapters={chapters}
+            project={project}
+            onSave={onSave}
+            readOnly={readOnly}
+          />
         ) : (
           <>
             <section className="panel padded">
@@ -136,7 +146,7 @@ export default function QualityModule({
                 <>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || readOnly}
                     onClick={() => checklistInput.current?.click()}
                   >
                     <Icon name="file" size={16} /> העלאת קובץ
@@ -146,7 +156,7 @@ export default function QualityModule({
                     hidden
                     type="file"
                     accept=".xlsx"
-                    disabled={busy}
+                    disabled={busy || readOnly}
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
@@ -272,6 +282,7 @@ export default function QualityModule({
                         ))}
                         <td>
                           <select
+                            disabled={readOnly}
                             aria-label={`סטטוס סעיף ${row.values[0]}`}
                             value={row.status}
                             onChange={(e) =>
@@ -287,6 +298,7 @@ export default function QualityModule({
                         </td>
                         <td>
                           <input
+                            disabled={readOnly}
                             aria-label={`הערת מעקב סעיף ${row.values[0]}`}
                             value={row.note}
                             maxLength={1000}
@@ -328,6 +340,7 @@ export default function QualityModule({
                 <div className="form-actions">
                   <button
                     className="primary"
+                    disabled={readOnly}
                     onClick={() => {
                       onSave({ ...project, quality_checklist: preview });
                       setPreview(undefined);

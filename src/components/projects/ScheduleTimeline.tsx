@@ -34,6 +34,8 @@ export default function ScheduleTimeline({
       : clamp((100 * (date - start)) / (end - start));
   const now = Date.parse(today);
   const elapsed = hasRange ? position(now) : 0;
+  const handover = Date.parse(schedule.handoverDate);
+  const showHandover = hasRange && Number.isFinite(handover);
   const todayStatus = !hasRange
     ? ""
     : now < start
@@ -63,8 +65,13 @@ export default function ScheduleTimeline({
         </div>
       </div>
       <div
-        className="schedule-track-wrap"
-        style={{ "--today-position": `${elapsed}%` } as CSSProperties}
+        className={`schedule-track-wrap${showHandover ? " has-handover" : ""}`}
+        style={
+          {
+            "--today-position": `${elapsed}%`,
+            "--handover-position": `${showHandover ? position(handover) : 0}%`,
+          } as CSSProperties
+        }
       >
         <div
           className="schedule-track"
@@ -79,6 +86,25 @@ export default function ScheduleTimeline({
             <span className="schedule-today-marker" aria-hidden="true" />
             <span className="schedule-today-label">
               היום · <time dateTime={today}>{scheduleDate(today)}</time>
+            </span>
+          </>
+        )}
+        {showHandover && (
+          <>
+            <span className="schedule-handover-marker" aria-hidden="true" />
+            <span
+              className="schedule-handover-label"
+              title={
+                handover < start || handover > end
+                  ? "מועד המסירה מחוץ לתקופה החוזית"
+                  : "מועד מסירת הפרויקט"
+              }
+            >
+              מסירה ·{" "}
+              <time dateTime={schedule.handoverDate}>
+                {scheduleDate(schedule.handoverDate)}
+              </time>
+              {(handover < start || handover > end) && " · מחוץ לחוזה"}
             </span>
           </>
         )}

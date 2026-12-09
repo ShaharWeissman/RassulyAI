@@ -14,10 +14,12 @@ export default function CostWorkbookImport({
   projectId,
   onSave,
   label = "ייבוא קובץ עלויות",
+  disabled = false,
 }: {
   projectId: string;
   onSave: (data: ProjectCostImport) => void;
   label?: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<ProjectCostImport>();
@@ -26,6 +28,7 @@ export default function CostWorkbookImport({
   return (
     <>
       <button
+        disabled={disabled}
         type="button"
         onClick={() => {
           setPreview(undefined);

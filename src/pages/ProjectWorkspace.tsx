@@ -1,3 +1,5 @@
+import ModuleTabs from "../components/ui/ModuleTabs";
+import { projectCostTotals, costMoney } from "../utils/projectCostTotals";
 import FileSkillAction from "../components/ui/FileSkillAction";
 import CreateSkillAction from "../components/ui/CreateSkillAction";
 import { useState } from "react";
@@ -14,7 +16,12 @@ import ProjectData from "../components/projects/ProjectData";
 import ProjectSchedule from "../components/projects/ProjectSchedule";
 import QualityModule from "../components/quality/QualityModule";
 import ProjectCostSummary from "../components/costs/ProjectCostSummary";
-import { projectModules, type ProjectDestination } from "../data/navigation";
+import {
+  primaryProjectModules,
+  projectManagementTabs,
+  projectModules,
+  type ProjectDestination,
+} from "../data/navigation";
 import Costs from "../components/costs/Costs";
 import Tasks from "../components/tasks/Tasks";
 import Protocols from "../components/protocols/Protocols";
@@ -27,6 +34,7 @@ export default function ProjectWorkspace({
   module,
   onModule,
   onOpen,
+  onClose,
   onProjectSave,
   onOfficeSave,
   onTaskSave,
@@ -35,13 +43,16 @@ export default function ProjectWorkspace({
   onCostsImport,
   workerName,
   isAdmin,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   data: AppData;
   projectId: string;
   openIds: string[];
   module: string;
   onModule: (m: string) => void;
   onOpen: (id: string) => void;
+  onClose: (id: string) => void;
   onProjectSave: (p: Project) => void;
   onOfficeSave: (s: OfficeProjectStatus) => void;
   onTaskSave: (t: RequirementTask) => void;
@@ -67,6 +78,8 @@ export default function ProjectWorkspace({
         )
       ),
   );
+  const managed = projectManagementTabs.some((tab) => tab.id === module);
+  const totals = projectCostTotals(p, costs);
   return (
     <div className="project-workspace">
       <div className="project-tabs" role="tablist" aria-label="פרויקטים פתוחים">
@@ -77,29 +90,53 @@ export default function ProjectWorkspace({
         >
           + פתח פרויקט
         </button>
-        {openIds.map((id) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={id === projectId}
-            className={id === projectId ? "active" : ""}
-            onClick={() => onOpen(id)}
-          >
-            <span className="project-tab-dot" />
-            {data.projects.find((p) => p.id === id)?.name}
-          </button>
-        ))}
+        {openIds
+          .filter((id) => data.projects.some((project) => project.id === id))
+          .map((id) => (
+            <div
+              className={
+                "project-tab-shell " + (id === projectId ? "active" : "")
+              }
+              key={id}
+            >
+              <button
+                role="tab"
+                aria-selected={id === projectId}
+                onClick={() => onOpen(id)}
+              >
+                <span className="project-tab-dot" />
+                {data.projects.find((project) => project.id === id)?.name}
+              </button>
+              <button
+                className="close-project-tab"
+                aria-label={
+                  "סגירת פרויקט " +
+                  data.projects.find((project) => project.id === id)?.name
+                }
+                title="סגירת לשונית"
+                onClick={() => onClose(id)}
+              >
+                ×
+              </button>
+            </div>
+          ))}
       </div>
       <div className="module-tabs" role="tablist" aria-label="מודולי פרויקט">
-        {Object.entries(projectModules).map(([id, title]) => (
+        {primaryProjectModules.map((tab) => (
           <button
             role="tab"
-            aria-selected={module === id}
-            className={module === id ? "active" : ""}
-            key={id}
-            onClick={() => onModule(id)}
+            aria-selected={
+              tab.id === module || (tab.id === "management" && managed)
+            }
+            className={
+              tab.id === module || (tab.id === "management" && managed)
+                ? "active"
+                : ""
+            }
+            key={tab.id}
+            onClick={() => onModule(tab.id === "management" ? "tasks" : tab.id)}
           >
-            {title}
+            {tab.label}
           </button>
         ))}
       </div>
@@ -118,13 +155,26 @@ export default function ProjectWorkspace({
           </p>
         </div>
         <div className="project-heading-actions">
-          <button className="primary" onClick={() => onModule("office")}>
+          <button
+            className="primary"
+            disabled={readOnly}
+            onClick={() => onModule("office")}
+          >
             עדכון סטטוס
           </button>
           <button onClick={() => onModule("data")}>נתוני פרויקט</button>
         </div>
       </div>
+      {readOnly && (
+        <p className="project-readonly-notice" role="status">
+          צפייה בלבד בפרויקט של מנהל אחר. לשינויים יש לשייך את הפרויקט לטיפולך.
+        </p>
+      )}
       <dl className="workspace-summary">
+        <div>
+          <dt>סה״כ עלות פרויקט כולל מע״מ</dt>
+          <dd>{costMoney(totals.includingVat)}</dd>
+        </div>
         <div>
           <dt>סטטוס כללי</dt>
           <dd>{office.short_status || p.current_stage}</dd>
@@ -180,12 +230,22 @@ export default function ProjectWorkspace({
         role="tabpanel"
         aria-label={projectModules[module as ProjectDestination]}
       >
+        {managed && (
+          <ModuleTabs
+            items={projectManagementTabs}
+            value={module as "tasks" | "protocols" | "office"}
+            onChange={onModule}
+            label="ניהול הפרויקט"
+            prefix="project-management"
+          />
+        )}
         {module !== "costs" && module !== "quality" && (
           <div className="project-tab-toolbar">
             <span />
             <div className="inline-actions">
               {module !== "schedule" && (
                 <FileSkillAction
+                  disabled={readOnly}
                   uploadOnly
                   accept={
                     module === "protocols" ? ".pdf,.docx,.xlsx,.txt" : undefined
@@ -203,7 +263,11 @@ export default function ProjectWorkspace({
         )}
         {module === "data" && (
           <>
-            <ProjectData project={p} onSave={onProjectSave} />
+            <ProjectData
+              project={p}
+              onSave={onProjectSave}
+              readOnly={readOnly}
+            />
             <ProjectCostSummary project={p} costs={costs} compact />
           </>
         )}{" "}
@@ -211,6 +275,7 @@ export default function ProjectWorkspace({
           <QualityModule
             key={p.id}
             project={p}
+            readOnly={readOnly}
             chapters={costs.map((cost) => cost.chapter)}
             workspaceId={data.workers[0]?.id ?? ""}
             onSave={onProjectSave}
@@ -220,6 +285,7 @@ export default function ProjectWorkspace({
           <ProjectSchedule
             key={p.id}
             projectId={p.id}
+            readOnly={readOnly}
             stage={p.current_stage}
             value={p.schedule}
             onSave={(schedule) => onProjectSave({ ...p, schedule })}
@@ -228,9 +294,13 @@ export default function ProjectWorkspace({
         {module === "costs" && (
           <Costs
             project={p}
+            readOnly={readOnly}
             sourceBudget={office.budget}
             costs={costs}
             onSave={onCostsSave}
+            onInvoicesSave={(contractor_invoices) =>
+              onProjectSave({ ...p, contractor_invoices })
+            }
             onImport={(result) => onCostsImport(p.id, result)}
             onVarianceSave={(items) =>
               onProjectSave({ ...p, variance_items: items })
@@ -241,10 +311,11 @@ export default function ProjectWorkspace({
           <Tasks
             projectId={p.id}
             assignee={data.workers[0]?.name ?? workerName}
+            readOnly={readOnly}
             isAdmin={isAdmin}
             managerTasks={p.manager_tasks ?? ""}
             onManagerTasksSave={
-              isAdmin
+              isAdmin && !readOnly
                 ? (value) => onProjectSave({ ...p, manager_tasks: value })
                 : undefined
             }
@@ -256,6 +327,7 @@ export default function ProjectWorkspace({
           <Protocols
             projectId={p.id}
             workspaceId={data.workers[0]?.id ?? ""}
+            readOnly={readOnly}
             protocols={data.protocols.filter((pr) => pr.project_id === p.id)}
             onSave={onProtocolSave}
           />
@@ -263,6 +335,7 @@ export default function ProjectWorkspace({
         {module === "office" && (
           <OfficeStatusCard
             key={p.id}
+            readOnly={readOnly}
             value={office}
             projectName={p.name}
             onSave={onOfficeSave}

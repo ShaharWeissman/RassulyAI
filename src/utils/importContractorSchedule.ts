@@ -46,7 +46,10 @@ function activityDate(value: string | number | undefined, date1904: boolean) {
     : "";
 }
 
-function csvRows(text: string, delimiter: string): Record<string, string>[] {
+export function csvRows(
+  text: string,
+  delimiter: string,
+): Record<string, string>[] {
   const rows: Record<string, string>[] = [];
   let row: string[] = [];
   let field = "";

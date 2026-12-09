@@ -210,3 +210,152 @@
     transition: none;
   }
 }
+.project-workspace .project-tabs .project-tab-shell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 10px 10px 0 0;
+}
+.project-workspace .project-tabs .project-tab-shell.active {
+  background: white;
+  border-color: var(--border);
+  border-top: 3px solid #147e88;
+}
+.project-workspace .project-tabs .project-tab-shell > button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 44px;
+}
+.project-workspace .project-tabs .project-tab-shell .close-project-tab {
+  font-size: 21px;
+  min-height: 30px;
+  width: 30px;
+  padding: 0;
+  color: #68827b;
+  border-radius: 8px;
+}
+.project-workspace .project-tabs .close-project-tab:hover {
+  color: #952f30;
+  background: #fae9e6;
+}
+.project-workspace .workspace-summary {
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+}
+.project-checklist-card li {
+  flex-wrap: wrap;
+}
+.checklist-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 130px;
+}
+.checklist-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #147e88;
+}
+.checklist-note {
+  width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  white-space: pre-wrap;
+  color: #59716b;
+}
+.checklist-done .checklist-check span {
+  text-decoration: line-through;
+  color: #69827a;
+}
+.checklist-add {
+  margin-top: 14px;
+}
+.checklist-edit {
+  font-size: 0.8rem;
+  padding: 6px 8px;
+}
+.project-checklist-card li > small {
+  color: #678077;
+}
+.schedule-track-wrap.has-handover {
+  margin-block-start: 68px;
+}
+.schedule-handover-marker {
+  position: absolute;
+  inset-inline-start: var(--handover-position);
+  inset-block: -14px -10px;
+  width: 4px;
+  background: #d4a414;
+  border-radius: 2px;
+  z-index: 2;
+  translate: 50% 0;
+}
+.schedule-handover-label {
+  position: absolute;
+  inset-inline-start: clamp(6rem, var(--handover-position), 100% - 6rem);
+  inset-block-end: calc(100% + 23px);
+  width: 12rem;
+  translate: 50% 0;
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 99px;
+  background: #ffedaf;
+  color: #715100;
+  font-weight: 750;
+  font-size: 0.85rem;
+  box-sizing: border-box;
+}
+.company-projects tbody tr {
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+.company-projects tbody tr:hover {
+  background: #eaf6f2;
+  box-shadow: inset -3px 0 #148591;
+}
+.company-project-link {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: #155963;
+  font: inherit;
+  font-weight: 750;
+  text-align: start;
+}
+.company-project-link:hover {
+  text-decoration: underline;
+}
+.project-readonly-notice {
+  background: #fff2ce;
+  border: 1px solid #ecd78e;
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .company-projects tbody tr {
+    transition: none;
+  }
+}
+.quality-readonly-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.company-projects .table-scroll th,
+.company-projects .table-scroll td {
+  padding-block: 10px;
+  font-size: 0.94rem;
+}
+.project-workspace .project-tabs .project-tab-shell .close-project-tab {
+  min-width: 30px;
+}
+.project-workspace .workspace-summary > div:first-child dd {
+  font-size: 18px;
+  color: #146f78;
+}

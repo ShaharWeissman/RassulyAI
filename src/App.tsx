@@ -24,11 +24,18 @@ import {
   pullLocalProject,
   type CompanyProject,
 } from "./data/companyProjects";
+import {
+  loadCompanyProject,
+  localCompanyProject,
+  withCompanyPreviews,
+  type CompanyProjectSnapshot,
+} from "./data/companyProjectPreview";
 import ProjectWorkspace from "./pages/ProjectWorkspace";
 import OfficeProjectStatus from "./pages/OfficeProjectStatus";
 import OfficeBilling from "./pages/OfficeBilling";
 import AdminOverview from "./pages/AdminOverview";
 import OrganizationTasks from "./pages/OrganizationTasks";
+import OrganizationSkills from "./pages/OrganizationSkills";
 import OfficeContacts from "./pages/OfficeContacts";
 import CarReport from "./components/dashboard/CarReport";
 import Personal from "./components/dashboard/Personal";
@@ -43,6 +50,7 @@ type SavedNavigation = {
   projectId: string;
   module: string;
   openIds: string[];
+  previewProjectId?: string;
 };
 
 function readNavigation(workerId: string): SavedNavigation | null {
@@ -77,6 +85,9 @@ export default function App() {
   const [projectId, setProjectId] = useState("");
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [module, setModule] = useState("data");
+  const [previews, setPreviews] = useState<
+    Record<string, CompanyProjectSnapshot>
+  >({});
   const [notice, setNotice] = useState("");
   const [restoring, setRestoring] = useState(cloudEnabled);
   const [restoreError, setRestoreError] = useState("");
@@ -111,12 +122,31 @@ export default function App() {
           workspace.data,
           workspace.data.workers[0]?.id ?? "",
         );
+        let restoredPreview: CompanyProjectSnapshot | undefined;
+        if (
+          saved?.page === "project" &&
+          saved.previewProjectId &&
+          !allowed.includes(saved.projectId)
+        ) {
+          try {
+            restoredPreview = await loadCompanyProject(saved.projectId);
+          } catch {
+            /* Project may no longer exist. */
+          }
+        }
+        if (!active) return;
+        setPreviews(
+          restoredPreview
+            ? { [restoredPreview.project.id]: restoredPreview }
+            : {},
+        );
         const validProject =
           saved?.page === "project" &&
-          allowed.includes(saved.projectId) &&
-          workspace.data.projects.some(
-            (project) => project.id === saved.projectId,
-          );
+          ((allowed.includes(saved.projectId) &&
+            workspace.data.projects.some(
+              (project) => project.id === saved.projectId,
+            )) ||
+            !!restoredPreview);
         initialize(workspace.data, workspace.revision);
         setWorker(session.worker);
         if (validProject && saved) {
@@ -126,7 +156,11 @@ export default function App() {
             Array.from(
               new Set([
                 ...(Array.isArray(saved.openIds)
-                  ? saved.openIds.filter((id) => allowed.includes(id))
+                  ? saved.openIds.filter(
+                      (id) =>
+                        allowed.includes(id) ||
+                        id === restoredPreview?.project.id,
+                    )
                   : []),
                 saved.projectId,
               ]),
@@ -161,12 +195,26 @@ export default function App() {
         projectId,
         module,
         openIds,
+        previewProjectId:
+          previews[projectId] &&
+          !assignedProjectIds(data, currentWorkerId).includes(projectId)
+            ? projectId
+            : undefined,
       };
       sessionStorage.setItem(navigationKey, JSON.stringify(saved));
     } catch {
       // Navigation works even when browser storage is unavailable.
     }
-  }, [worker, currentWorkerId, page, projectId, module, openIds]);
+  }, [
+    worker,
+    currentWorkerId,
+    page,
+    projectId,
+    module,
+    openIds,
+    previews,
+    data,
+  ]);
   const assignedIds = assignedProjectIds(data, currentWorkerId);
   const notify = (message = "השינויים נשמרו בהצלחה") =>
     setNotice(cloudEnabled ? "" : message);
@@ -218,7 +266,43 @@ export default function App() {
         setSwitching(false);
       }
     }
+    setPreviews((items) =>
+      Object.fromEntries(
+        Object.entries(items).filter(([id]) => id !== project.id),
+      ),
+    );
     setNotice(`הפרויקט ״${project.name}״ הועבר לטיפולך.`);
+  }
+  async function openCompanyProject(project: CompanyProject) {
+    if (project.owner_id === currentWorkerId) {
+      openProject(project.id);
+      return;
+    }
+    if (supervisor && cloudEnabled) {
+      await openAdminProject(project.owner_id, project.id);
+      return;
+    }
+    if (switching || !worker) return;
+    setSwitching(true);
+    setNotice("");
+    try {
+      const snapshot = cloudEnabled
+        ? await loadCompanyProject(project.id)
+        : localCompanyProject(data, project);
+      setPreviews((items) => ({ ...items, [project.id]: snapshot }));
+      setProjectId(project.id);
+      setOpenIds((ids) =>
+        ids.includes(project.id) ? ids : [...ids, project.id],
+      );
+      setModule("data");
+      setPage("project");
+    } catch (reason) {
+      setNotice(
+        reason instanceof Error ? reason.message : "לא ניתן לפתוח את הפרויקט.",
+      );
+    } finally {
+      setSwitching(false);
+    }
   }
   const selectProjectModule = (target: string) => {
     setModule(target);
@@ -230,7 +314,7 @@ export default function App() {
     });
   };
   const openProject = (id: string) => {
-    if (!assignedIds.includes(id)) return;
+    if (!assignedIds.includes(id) && !previews[id]) return;
     setProjectId(id);
     setOpenIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
     setPage("project");
@@ -318,6 +402,12 @@ export default function App() {
       (l) => l.worker_id === currentWorkerId,
     ),
   };
+  const projectDisplayData = withCompanyPreviews(
+    userData,
+    Object.values(previews),
+  );
+  const readOnlyProject =
+    !!previews[projectId] && !assignedIds.includes(projectId);
   if (restoring || restoreError)
     return (
       <main
@@ -356,7 +446,7 @@ export default function App() {
     );
   const title =
     page === "project"
-      ? data.projects.find((p) => p.id === projectId)!.name
+      ? projectDisplayData.projects.find((p) => p.id === projectId)?.name
       : navigationPageTitle(page, supervisor);
   return (
     <div className={`app-shell ${page === "project" ? "is-project" : ""}`}>
@@ -401,6 +491,7 @@ export default function App() {
             } catch {
               /* Optional browser storage. */
             }
+            setPreviews({});
             setWorker(null);
             setPage("dashboard");
             setProjectId("");
@@ -473,26 +564,35 @@ export default function App() {
                   workerId={worker.id}
                   workerName={worker.name}
                   onHome={() => navigate("dashboard")}
-                  onOpen={(project) => {
-                    if (project.owner_id === currentWorkerId)
-                      openProject(project.id);
-                    else void openAdminProject(project.owner_id, project.id);
-                  }}
+                  onOpen={(project) => void openCompanyProject(project)}
                   onPull={pullProject}
-                  canOpenOtherProjects={supervisor && cloudEnabled}
                 />
               )}
               {page === "project" && (
                 <ProjectWorkspace
                   key={projectId}
-                  data={userData}
+                  data={projectDisplayData}
+                  readOnly={readOnlyProject}
                   projectId={projectId}
-                  workerName={worker.name}
+                  workerName={
+                    readOnlyProject
+                      ? previews[projectId].project.owner_name
+                      : (userData.workers[0]?.name ?? worker.name)
+                  }
                   isAdmin={supervisor}
                   openIds={openIds}
                   module={module}
                   onModule={selectProjectModule}
                   onOpen={openProject}
+                  onClose={(id) => {
+                    const remaining = openIds.filter((openId) => openId !== id);
+                    setOpenIds(remaining);
+                    if (id === projectId) {
+                      setProjectId(remaining.at(-1) ?? "");
+                      setModule("data");
+                      if (!remaining.length) setPage("dashboard");
+                    }
+                  }}
                   onProjectSave={saveProject}
                   onOfficeSave={saveOffice}
                   onCostsSave={(costs) => {
@@ -595,6 +695,7 @@ export default function App() {
                 />
               )}{" "}
               {page === "billing" && <OfficeBilling />}
+              {page === "skills" && <OrganizationSkills admin={supervisor} />}
               {page === "contacts" && <OfficeContacts />}
               {page === "tasks" && <OrganizationTasks admin={supervisor} />}
               {!supervisor && page === "office" && (
