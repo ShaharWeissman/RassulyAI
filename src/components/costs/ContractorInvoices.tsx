@@ -18,6 +18,7 @@ export default function ContractorInvoices({
   const [selected, setSelected] = useState<ContractorInvoice>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [financialEdit, setFinancialEdit] = useState<ContractorInvoice>();
   const invoice = preview ?? selected ?? invoices.at(-1);
   const total =
     invoice?.chapters.reduce((sum, row) => sum + row.amount, 0) ?? null;
@@ -133,6 +134,14 @@ export default function ContractorInvoices({
               </tr>
             ))}
           </Table>
+          <button disabled={readOnly} onClick={() => setFinancialEdit(invoice)}>
+            הגדרת חשבון מצטבר נטו
+          </button>
+          <p className="muted">
+            {invoice.basis === "cumulative" && invoice.net_total != null
+              ? "חשבון מצטבר · נטו לביצוע: " + costMoney(invoice.net_total)
+              : "טרם הוגדר חשבון מצטבר נטו לחישוב היתרה בסטטוס הפרויקט."}
+          </p>
           <button
             onClick={() =>
               downloadExcel(
@@ -206,6 +215,92 @@ export default function ContractorInvoices({
             </button>
             <button onClick={() => setPreview(undefined)}>ביטול</button>
           </div>
+        </Modal>
+      )}
+      {financialEdit && (
+        <Modal
+          title="נתוני החשבון לחישוב יתרה לביצוע"
+          onClose={() => setFinancialEdit(undefined)}
+        >
+          <form
+            className="form-grid"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (
+                readOnly ||
+                financialEdit.net_total == null ||
+                !Number.isFinite(financialEdit.net_total)
+              )
+                return;
+              onSave(
+                invoices.map((item) =>
+                  item.id === financialEdit.id ? financialEdit : item,
+                ),
+              );
+              setSelected(financialEdit);
+              setFinancialEdit(undefined);
+            }}
+          >
+            <p className="full">
+              {financialEdit.number || financialEdit.filename} · יש להזין סכום
+              מצטבר מאושר לפני מע״מ. אין לחבר סכומים מצטברים מחשבונות שונים.
+            </p>
+            <Field label="סוג חשבון">
+              <select
+                required
+                value={financialEdit.basis ?? ""}
+                onChange={(event) =>
+                  setFinancialEdit({
+                    ...financialEdit,
+                    basis: event.target.value as "cumulative" | "period",
+                  })
+                }
+              >
+                <option value="">בחירה</option>
+                <option value="cumulative">מצטבר</option>
+                <option value="period">תקופתי — אינו משמש לחישוב היתרה</option>
+              </select>
+            </Field>
+            <Field label="סה״כ נטו לפני מע״מ">
+              <input
+                required
+                min="0"
+                step="0.01"
+                type="number"
+                value={financialEdit.net_total ?? ""}
+                onChange={(event) =>
+                  setFinancialEdit({
+                    ...financialEdit,
+                    net_total:
+                      event.target.value === ""
+                        ? null
+                        : Number(event.target.value),
+                  })
+                }
+              />
+            </Field>
+            <Field label="תאריך החשבון">
+              <input
+                required
+                type="date"
+                value={financialEdit.date}
+                onChange={(event) =>
+                  setFinancialEdit({
+                    ...financialEdit,
+                    date: event.target.value,
+                  })
+                }
+              />
+            </Field>
+            <div className="full form-actions">
+              <button className="primary" disabled={readOnly}>
+                אישור ושמירה
+              </button>
+              <button type="button" onClick={() => setFinancialEdit(undefined)}>
+                ביטול
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
     </section>

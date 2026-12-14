@@ -1,3 +1,9 @@
+import {
+  officeFinancials,
+  statusBlockers,
+  statusDate,
+} from "../utils/officeStatus";
+import { costMoney } from "../utils/projectCostTotals";
 import { isVisibleProject } from "../data/projectVisibility";
 import { useEffect, useState } from "react";
 import { Badge, Field, Table } from "../components/ui";
@@ -78,6 +84,7 @@ export default function AdminOverview({
       )
       .map((project) => ({
         project,
+        costs: w.project_costs.filter((cost) => cost.project_id === project.id),
         worker: w.workers[0],
         office: w.office_project_status.find(
           (row) => row.project_id === project.id,
@@ -369,39 +376,69 @@ export default function AdminOverview({
                     caption={`סטטוס משרדי — ${worker.name}`}
                     headers={[
                       "פרויקט",
-                      "מזמין עבודה",
-                      "שלב",
-                      "מצב משרדי",
-                      "עדכון אחרון",
-                      "סטטוס קצר",
+                      "סטטוס כללי",
+                      "לו״ז לגמר השלב",
+                      "הערות ללו״ז",
+                      "היקף כספי נטו",
+                      "מקור היקף כספי",
+                      "הערות להיקף הכספי",
+                      "יתרה לביצוע",
+                      "סטטוס מפורט",
+                      "בעיות / חסמים",
+                      "פתרון מוצע",
+                      "בדיקה ועדכון אחרון",
+                      "הערות מנהל",
                       "פעולה",
                     ]}
                   >
-                    {rows.map(({ project, office }) => (
-                      <tr key={project.id}>
-                        <th scope="row">{project.name}</th>
-                        <td>{project.client || "—"}</td>
-                        <td>{project.current_stage}</td>
-                        <td>
-                          <Badge>{office?.condition ?? "לא סווג"}</Badge>
-                        </td>
-                        <td>
-                          {office?.updated_at
-                            ? new Date(office.updated_at).toLocaleDateString(
-                                "he-IL",
-                              )
-                            : "—"}
-                        </td>
-                        <td>{office?.short_status || "—"}</td>
-                        <td>
-                          <button
-                            onClick={() => onProject(worker.id, project.id)}
-                          >
-                            פתיחת פרויקט
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {rows.map(({ project, office, costs }) => {
+                      const financial = office
+                        ? officeFinancials(project, costs, office)
+                        : undefined;
+                      return (
+                        <tr key={project.id}>
+                          <th scope="row">{project.name}</th>
+                          <td>{office?.short_status || "—"}</td>
+                          <td>{statusDate(office?.stage_due_date ?? "")}</td>
+                          <td>{office?.schedule_notes || "—"}</td>
+                          <td>{costMoney(financial?.scope ?? null)}</td>
+                          <td>
+                            {office?.budget_source || "טרם נבחר"}
+                            <small className="office-source-caption">
+                              {financial?.origin}
+                            </small>
+                          </td>
+                          <td>{office?.budget_notes || "—"}</td>
+                          <td>
+                            {financial?.execution
+                              ? costMoney(financial.remaining)
+                              : "לא רלוונטי"}
+                          </td>
+                          <td className="office-table-text">
+                            {office?.detailed_status || "—"}
+                          </td>
+                          <td className="office-table-text">
+                            {office
+                              ? statusBlockers(office).join("\n\n") || "—"
+                              : "—"}
+                          </td>
+                          <td className="office-table-text">
+                            {office?.proposed_solution || "—"}
+                          </td>
+                          <td>{statusDate(office?.updated_at ?? "")}</td>
+                          <td className="office-table-text">
+                            {office?.manager_notes || "—"}
+                          </td>
+                          <td>
+                            <button
+                              onClick={() => onProject(worker.id, project.id)}
+                            >
+                              פתיחת פרויקט
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </Table>
                 </section>
               );

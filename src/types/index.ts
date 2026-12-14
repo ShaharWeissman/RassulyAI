@@ -42,6 +42,8 @@ export interface ContractChecklistItem {
   done: boolean;
 }
 export interface ContractorInvoice {
+  basis?: "cumulative" | "period";
+  net_total?: number | null;
   id: string;
   filename: string;
   number: string;
@@ -138,6 +140,16 @@ export interface ProjectStatusUpdate {
   worker_id: string;
 }
 export interface OfficeProjectStatus {
+  schedule_notes?: string;
+  budget_source?: FinancialScopeSource;
+  financial_inputs?: Partial<
+    Record<
+      FinancialScopeSource,
+      { amount: number; filename: string; imported_at: string }
+    >
+  >;
+  blockers?: string[];
+  proposed_solution?: string;
   project_id: string;
   condition: "תקין" | "דורש תשומת לב" | "דורש טיפול" | "לא סווג";
   updated_at: string;
@@ -153,6 +165,13 @@ export interface OfficeProjectStatus {
   manager_notes: string;
   source: { workbook: string; sheet: string; row: number };
 }
+export type FinancialScopeSource =
+  | "ראשוני"
+  | "מפורט"
+  | "אומדן למכרז"
+  | "חוזה"
+  | "טבלת עלויות"
+  | "אחר";
 export type TaskStatus = "פתוח" | "בטיפול" | "הושלם" | "באיחור";
 export interface RequirementTask {
   origin?: "manager" | "personal";

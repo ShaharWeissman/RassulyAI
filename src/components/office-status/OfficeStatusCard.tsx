@@ -1,102 +1,117 @@
 import { useState } from "react";
-import type { OfficeProjectStatus } from "../../types";
-import { Badge, Modal } from "../ui";
+import type { OfficeProjectStatus, Project, ProjectCost } from "../../types";
+import { Modal } from "../ui";
 import OfficeStatusForm from "./OfficeStatusForm";
-
+import { statusBlockers, statusDate } from "../../utils/officeStatus";
 export default function OfficeStatusCard({
   value,
   projectName,
+  project,
+  costs = [],
   onSave,
   readOnly = false,
+  isAdmin = false,
   onOpen,
 }: {
-  readOnly?: boolean;
   value: OfficeProjectStatus;
   projectName: string;
+  project: Project;
+  costs?: ProjectCost[];
   onSave: (status: OfficeProjectStatus) => void;
+  readOnly?: boolean;
+  isAdmin?: boolean;
   onOpen?: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const detail = value.detailed_status || "עדיין לא נכתב עדכון מפורט לפרויקט.";
+  const [editing, setEditing] = useState<"detailed" | "manager">();
+  const blockers = statusBlockers(value);
   return (
     <>
-      <article className="panel latest-office-card">
-        <div className="latest-office-heading">
+      <article className="panel office-detailed-status">
+        <header className="office-status-heading">
           <div>
             {onOpen ? (
               <button className="text-button strong" onClick={onOpen}>
                 {projectName}
               </button>
             ) : (
-              <h2>העדכון האחרון</h2>
+              <h2>סטטוס מפורט</h2>
             )}
-            <p className="muted">
-              {value.updated_at
-                ? `עודכן ב־${new Intl.DateTimeFormat("he-IL").format(new Date(`${value.updated_at}T12:00:00`))}`
-                : "טרם נשמר עדכון"}
-              {value.update_owner && ` · ${value.update_owner}`}
-            </p>
+            <small className="muted">
+              בדיקה ועדכון אחרון · {statusDate(value.updated_at)}
+            </small>
           </div>
-          <Badge>{value.condition}</Badge>
-        </div>
-        {value.short_status && <h3>{value.short_status}</h3>}
-        <p className={`latest-update-text ${expanded ? "" : "is-collapsed"}`}>
-          {detail}
-        </p>
-        {detail.length > 220 && (
-          <button
-            className="text-button"
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? "הצגת תקציר" : "הצגת העדכון המלא"}
+          <button disabled={readOnly} onClick={() => setEditing("detailed")}>
+            עריכה
           </button>
-        )}
-        {(value.major_issues || value.manager_issue || value.manager_notes) && (
-          <details className="office-additional">
-            <summary>נושאים נוספים למעקב</summary>
-            {value.major_issues && (
-              <>
-                <h4>בעיות ודרכי פתרון</h4>
-                <p>{value.major_issues}</p>
-              </>
-            )}
+        </header>
+        <div className="office-status-columns" dir="rtl">
+          <section>
+            <h3>סטטוס מפורט</h3>
+            <p>{value.detailed_status || "טרם הוזן סטטוס מפורט."}</p>
             {value.manager_issue && (
-              <>
-                <h4>לטיפול מנהל</h4>
+              <div className="office-legacy-note">
+                <strong>נושא קודם לטיפול מנהל</strong>
                 <p>{value.manager_issue}</p>
-              </>
+              </div>
             )}
-            {value.manager_notes && (
-              <>
-                <h4>הערות מנהל</h4>
-                <p>{value.manager_notes}</p>
-              </>
+          </section>
+          <section>
+            <h3>בעיות / חסמים</h3>
+            {!value.blockers && value.major_issues && (
+              <small className="muted">
+                תוכן מהעדכון הקודם. ניתן להפריד לחסמים ולפתרונות באמצעות עריכה.
+              </small>
             )}
-          </details>
-        )}
-        <div className="latest-update-action">
-          <span className="muted">יש עדכון חדש בפרויקט?</span>
-          <button
-            className="primary"
-            disabled={readOnly}
-            onClick={() => setEditing(true)}
-          >
-            עדכון סטטוס
-          </button>
+            {blockers.length ? (
+              <ol>
+                {blockers.map((text, index) => (
+                  <li key={index}>{text}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className="muted">לא דווחו חסמים.</p>
+            )}
+          </section>
+          <section>
+            <h3>פתרונות מוצעים</h3>
+            <p>{value.proposed_solution || "טרם הוזן פתרון מוצע."}</p>
+          </section>
+          <section className="office-manager-notes">
+            <div className="office-manager-heading">
+              <h3>הערות מנהל</h3>
+              {isAdmin && (
+                <button
+                  disabled={readOnly}
+                  onClick={() => setEditing("manager")}
+                >
+                  עריכה
+                </button>
+              )}
+            </div>
+            <small className="muted">עריכה לאדמין בלבד</small>
+            <p>{value.manager_notes || "אין הערות מנהל."}</p>
+          </section>
         </div>
       </article>
       {editing && (
         <Modal
-          title={`עדכון סטטוס · ${projectName}`}
-          onClose={() => setEditing(false)}
+          title={
+            editing === "manager"
+              ? "הערות מנהל · " + projectName
+              : "עריכת סטטוס מפורט · " + projectName
+          }
+          onClose={() => setEditing(undefined)}
         >
           <OfficeStatusForm
             value={value}
-            onCancel={() => setEditing(false)}
+            project={project}
+            costs={costs}
+            scope={editing}
+            admin={isAdmin}
+            onCancel={() => setEditing(undefined)}
             onSave={(status) => {
               onSave(status);
-              setEditing(false);
+              setEditing(undefined);
             }}
           />
         </Modal>

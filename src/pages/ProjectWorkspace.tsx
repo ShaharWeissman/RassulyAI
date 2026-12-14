@@ -1,5 +1,6 @@
 import ModuleTabs from "../components/ui/ModuleTabs";
-import { projectCostTotals, costMoney } from "../utils/projectCostTotals";
+import { officeFinancials, statusBlockers } from "../utils/officeStatus";
+import OfficeGeneralStatus from "../components/office-status/OfficeGeneralStatus";
 import FileSkillAction from "../components/ui/FileSkillAction";
 import CreateSkillAction from "../components/ui/CreateSkillAction";
 import { useState } from "react";
@@ -79,7 +80,8 @@ export default function ProjectWorkspace({
       ),
   );
   const managed = projectManagementTabs.some((tab) => tab.id === module);
-  const totals = projectCostTotals(p, costs);
+  const financial = officeFinancials(p, costs, office);
+  const blockers = statusBlockers(office);
   return (
     <div className="project-workspace">
       <div className="project-tabs" role="tablist" aria-label="פרויקטים פתוחים">
@@ -155,13 +157,6 @@ export default function ProjectWorkspace({
           </p>
         </div>
         <div className="project-heading-actions">
-          <button
-            className="primary"
-            disabled={readOnly}
-            onClick={() => onModule("office")}
-          >
-            עדכון סטטוס
-          </button>
           <button onClick={() => onModule("data")}>נתוני פרויקט</button>
         </div>
       </div>
@@ -170,58 +165,28 @@ export default function ProjectWorkspace({
           צפייה בלבד בפרויקט של מנהל אחר. לשינויים יש לשייך את הפרויקט לטיפולך.
         </p>
       )}
-      <dl className="workspace-summary">
-        <div>
-          <dt>סה״כ עלות פרויקט כולל מע״מ</dt>
-          <dd>{costMoney(totals.includingVat)}</dd>
-        </div>
-        <div>
-          <dt>סטטוס כללי</dt>
-          <dd>{office.short_status || p.current_stage}</dd>
-        </div>
-        <div>
-          <dt>לו״ז לגמר השלב</dt>
-          <dd className="numeric">
-            {office.stage_due_date
-              ? new Intl.DateTimeFormat("he-IL").format(
-                  new Date(`${office.stage_due_date}T12:00:00`),
-                )
-              : "טרם נקבע"}
-          </dd>
-        </div>
-        <div>
-          <dt>אומדן / תקציב לביצוע</dt>
-          <dd>
-            {office.budget === null
-              ? "לא צוין"
-              : new Intl.NumberFormat("he-IL", {
-                  style: "currency",
-                  currency: "ILS",
-                  maximumFractionDigits: 0,
-                }).format(office.budget)}
-          </dd>
-        </div>
-        <div>
-          <dt>הגורם הנדרש לעדכן</dt>
-          <dd>{office.update_owner || workerName}</dd>
-        </div>
-        <div>
-          <dt>עדכון אחרון</dt>
-          <dd className="numeric">
-            {office.updated_at
-              ? new Intl.DateTimeFormat("he-IL").format(
-                  new Date(`${office.updated_at}T12:00:00`),
-                )
-              : "טרם עודכן"}
-          </dd>
-        </div>
-        <div>
-          <dt>מצב משרדי</dt>
-          <dd>
-            <Badge>{office.condition}</Badge>
-          </dd>
-        </div>
-      </dl>
+      <OfficeGeneralStatus
+        key={p.id}
+        project={p}
+        costs={costs}
+        value={office}
+        onSave={onOfficeSave}
+        isAdmin={isAdmin}
+        readOnly={readOnly}
+      />
+      {module === "data" && blockers.length > 0 && (
+        <aside className="project-blocker-alert" role="status">
+          <div>
+            <strong>תקציר מנהלים · בעיות / חסמים</strong>
+            <ul>
+              {blockers.map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ul>
+          </div>
+          <button onClick={() => onModule("office")}>פירוט ופתרונות</button>
+        </aside>
+      )}
       <div
         className="module-content"
         key={module}
@@ -295,7 +260,7 @@ export default function ProjectWorkspace({
           <Costs
             project={p}
             readOnly={readOnly}
-            sourceBudget={office.budget}
+            sourceBudget={financial.scope}
             costs={costs}
             onSave={onCostsSave}
             onInvoicesSave={(contractor_invoices) =>
@@ -334,6 +299,9 @@ export default function ProjectWorkspace({
         )}{" "}
         {module === "office" && (
           <OfficeStatusCard
+            project={p}
+            costs={costs}
+            isAdmin={isAdmin}
             key={p.id}
             readOnly={readOnly}
             value={office}

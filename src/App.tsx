@@ -348,7 +348,11 @@ export default function App() {
       ...d,
       office_project_status: d.office_project_status.map((v) =>
         v.project_id === s.project_id
-          ? { ...s, manager_notes: v.manager_notes, source: v.source }
+          ? {
+              ...s,
+              manager_notes: supervisor ? s.manager_notes : v.manager_notes,
+              source: v.source,
+            }
           : v,
       ),
     }));

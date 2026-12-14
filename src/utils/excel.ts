@@ -1,3 +1,4 @@
+import { officeFinancials, statusBlockers } from "./officeStatus";
 import { projectCostTotals } from "./projectCostTotals";
 import { strToU8, zipSync } from "fflate";
 import type { AppData, Project, ProjectCost } from "../types";
@@ -133,14 +134,14 @@ export function projectsWorkbook(data: AppData): Uint8Array {
       [
         "פרויקט",
         "מזמין עבודה",
-        "שלב",
-        "סוג פרויקט",
-        "סטטוס",
-        "מצב משרדי",
-        "עדכון אחרון",
-        "גורם מעדכן",
-        "אומדן מקור (ש״ח)",
-        "יעד לגמר השלב",
+        "סטטוס כללי",
+        "לו״ז לגמר השלב",
+        "הערות ללו״ז",
+        "היקף כספי נטו",
+        "מקור ההיקף הכספי",
+        "הערות להיקף הכספי",
+        "יתרה לביצוע",
+        "בדיקה ועדכון אחרון",
       ],
       1,
     ),
@@ -154,7 +155,8 @@ export function projectsWorkbook(data: AppData): Uint8Array {
         "פרויקט",
         "סטטוס כללי",
         "עדכון מפורט",
-        "בעיות ודרכי פתרון",
+        "בעיות / חסמים",
+        "פתרון מוצע",
         "לטיפול מנהל",
         "משימות מנהל",
         "הערות מנהל",
@@ -166,24 +168,26 @@ export function projectsWorkbook(data: AppData): Uint8Array {
     const s = data.office_project_status.find(
       (status) => status.project_id === p.id,
     )!;
+    const financial = officeFinancials(p, data.project_costs, s);
     summary.push([
       cell(p.name),
       cell(p.client),
-      cell(p.current_stage),
-      cell(p.project_type),
-      cell(p.status),
-      cell(s.condition),
-      date(s.updated_at),
-      cell(s.update_owner),
-      money(s.budget),
+      cell(s.short_status),
       date(s.stage_due_date),
+      cell(s.schedule_notes ?? ""),
+      money(financial.scope),
+      cell(s.budget_source ?? "טרם נבחר"),
+      cell(s.budget_notes),
+      money(financial.remaining),
+      date(s.updated_at),
     ]);
     updates.push(
       textRow([
         p.name,
         s.short_status,
         s.detailed_status,
-        s.major_issues,
+        statusBlockers(s).join("\n\n"),
+        s.proposed_solution ?? "",
         s.manager_issue,
         p.manager_tasks ?? "",
         s.manager_notes,
@@ -194,13 +198,13 @@ export function projectsWorkbook(data: AppData): Uint8Array {
     {
       name: "פרויקטים",
       rows: summary,
-      widths: [45, 28, 20, 18, 15, 22, 18, 22, 24, 20],
+      widths: [45, 28, 38, 20, 45, 24, 25, 45, 24, 22],
       headerRow: 4,
     },
     {
       name: "עדכונים",
       rows: updates,
-      widths: [45, 35, 90, 70, 55, 60, 45],
+      widths: [45, 35, 90, 70, 70, 55, 60, 45],
       headerRow: 4,
     },
   ]);
