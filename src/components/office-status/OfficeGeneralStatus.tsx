@@ -37,7 +37,7 @@ export default function OfficeGeneralStatus({
           <Badge>{value.condition}</Badge>
         </div>
         <button disabled={readOnly} onClick={() => setEditing(true)}>
-          עריכת סטטוס כללי
+          עריכה
         </button>
       </header>
       <dl className="office-general-grid">

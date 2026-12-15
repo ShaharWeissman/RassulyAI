@@ -31,6 +31,7 @@ export default function QualityModule({
   const [tab, setTab] = useState<"checklist" | "contract" | "inspections">(
     "checklist",
   );
+  const [editing, setEditing] = useState(false);
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<QualityChecklist>();
@@ -138,6 +139,12 @@ export default function QualityModule({
                     {checklist.filename || "טרם יובאה טבלת בקרה"}
                   </p>
                 </div>
+                <button
+                  disabled={readOnly || !hasChecklist}
+                  onClick={() => setEditing(!editing)}
+                >
+                  {editing ? "סיום עריכה" : "עריכה"}
+                </button>
                 <CreateSkillAction
                   context="איכות · טבלת בקרה מקדימה"
                   projectName={project.name}
@@ -282,7 +289,7 @@ export default function QualityModule({
                         ))}
                         <td>
                           <select
-                            disabled={readOnly}
+                            disabled={readOnly || !editing}
                             aria-label={`סטטוס סעיף ${row.values[0]}`}
                             value={row.status}
                             onChange={(e) =>
@@ -298,7 +305,7 @@ export default function QualityModule({
                         </td>
                         <td>
                           <input
-                            disabled={readOnly}
+                            disabled={readOnly || !editing}
                             aria-label={`הערת מעקב סעיף ${row.values[0]}`}
                             value={row.note}
                             maxLength={1000}

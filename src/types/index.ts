@@ -140,6 +140,7 @@ export interface ProjectStatusUpdate {
   worker_id: string;
 }
 export interface OfficeProjectStatus {
+  manager_comments?: { id: string; text: string; created_at: string }[];
   status_version?: 2;
   budget_mode?: "manual" | "source";
   remaining_mode?: "automatic" | "manual";

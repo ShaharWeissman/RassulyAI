@@ -1,0 +1,127 @@
+.cost-register-layout {
+  align-items: start;
+}
+.cost-chart-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.cost-register .table-scroll th,
+.cost-register .table-scroll td {
+  padding: 11px 16px;
+}
+.cost-register .cost-register-subtotal {
+  background: #edf5f2;
+  font-weight: 750;
+}
+.cost-register .cost-register-grand {
+  background: #dceeed;
+  font-weight: 850;
+  color: #145c67;
+}
+.cost-register .cost-register-grand th,
+.cost-register .cost-register-grand td {
+  border-top: 2px solid #15828d;
+  font-size: 1.08rem;
+}
+.project-metadata {
+  margin-bottom: 14px;
+}
+.project-metadata > summary {
+  padding: 14px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.project-card {
+  position: relative;
+}
+.project-card .project-card-main {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.project-card .project-card-main:hover {
+  background: transparent;
+  transform: none;
+}
+.project-card.has-manager-comments .card-top {
+  padding-inline-end: 150px;
+}
+.app-shell .manager-note-indicator {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 1;
+  border: 1px solid #c9e9d7;
+  border-radius: 99px;
+  background: #edf9f0;
+  color: #236c49;
+  font-size: 0.75rem;
+  font-weight: 650;
+  padding: 6px 9px;
+  min-height: 30px;
+  box-shadow: none;
+}
+.manager-note-sparkle {
+  color: #2caa68;
+  animation: manager-note-shimmer 3.5s ease-in-out infinite;
+}
+@keyframes manager-note-shimmer {
+  0%,
+  100% {
+    opacity: 0.5;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px #8bdda7);
+  }
+}
+.manager-comment-list {
+  padding-inline-start: 20px;
+  white-space: pre-wrap;
+}
+.manager-comment-list li {
+  padding-block: 9px;
+  border-bottom: 1px solid var(--border);
+}
+.manager-comments-editor {
+  display: grid;
+  gap: 14px;
+}
+.manager-comment-edit {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .manager-note-sparkle {
+    animation: none;
+  }
+}
+@media (max-width: 1000px) {
+  .cost-register-layout {
+    grid-template-columns: 1fr;
+  }
+  .cost-chart-stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .cost-chart-stack {
+    grid-template-columns: 1fr;
+  }
+  .project-card.has-manager-comments .card-top {
+    padding-inline-end: 145px;
+  }
+}

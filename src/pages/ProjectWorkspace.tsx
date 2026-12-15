@@ -20,7 +20,7 @@ import { Badge, Modal } from "../components/ui";
 import ProjectData from "../components/projects/ProjectData";
 import ProjectSchedule from "../components/projects/ProjectSchedule";
 import QualityModule from "../components/quality/QualityModule";
-import ProjectCostSummary from "../components/costs/ProjectCostSummary";
+import "../styles/project-modules.css";
 import {
   primaryProjectModules,
   projectManagementTabs,
@@ -160,9 +160,6 @@ export default function ProjectWorkspace({
             {workerName}
           </p>
         </div>
-        <div className="project-heading-actions">
-          <button onClick={() => onModule("data")}>נתוני פרויקט</button>
-        </div>
       </div>
       {readOnly && (
         <p className="project-readonly-notice" role="status">
@@ -178,7 +175,7 @@ export default function ProjectWorkspace({
         isAdmin={isAdmin}
         readOnly={readOnly}
       />
-      {module === "data" && blockers.length > 0 && (
+      {blockers.length > 0 && (
         <aside className="project-blocker-alert" role="status">
           <div>
             <strong>תקציר מנהלים · בעיות / חסמים</strong>
@@ -239,16 +236,6 @@ export default function ProjectWorkspace({
             </div>
           </div>
         )}
-        {module === "data" && (
-          <>
-            <ProjectData
-              project={p}
-              onSave={onProjectSave}
-              readOnly={readOnly}
-            />
-            <ProjectCostSummary project={p} costs={costs} compact />
-          </>
-        )}{" "}
         {module === "quality" && (
           <QualityModule
             key={p.id}
@@ -271,6 +258,9 @@ export default function ProjectWorkspace({
         )}
         {module === "costs" && (
           <Costs
+            onPlanningSave={(cost_workbook) =>
+              onProjectSave({ ...p, cost_workbook })
+            }
             project={p}
             readOnly={readOnly}
             sourceBudget={financial.scope}
@@ -311,16 +301,26 @@ export default function ProjectWorkspace({
           />
         )}{" "}
         {module === "office" && (
-          <OfficeStatusCard
-            project={p}
-            costs={costs}
-            isAdmin={isAdmin}
-            key={p.id}
-            readOnly={readOnly}
-            value={office}
-            projectName={p.name}
-            onSave={onOfficeSave}
-          />
+          <>
+            <details className="panel project-metadata">
+              <summary>פרטי הפרויקט ושלב</summary>
+              <ProjectData
+                project={p}
+                onSave={onProjectSave}
+                readOnly={readOnly}
+              />
+            </details>
+            <OfficeStatusCard
+              project={p}
+              costs={costs}
+              isAdmin={isAdmin}
+              key={p.id}
+              readOnly={readOnly}
+              value={office}
+              projectName={p.name}
+              onSave={onOfficeSave}
+            />
+          </>
         )}
       </div>
       {picker && (

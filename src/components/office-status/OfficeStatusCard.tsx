@@ -1,3 +1,4 @@
+import { managerComments } from "../../utils/managerComments";
 import { useState } from "react";
 import type { OfficeProjectStatus, Project, ProjectCost } from "../../types";
 import { Modal } from "../ui";
@@ -46,7 +47,7 @@ export default function OfficeStatusCard({
             </small>
           </div>
           <button disabled={readOnly} onClick={() => setEditing("detailed")}>
-            עריכת סטטוס מפורט
+            עריכה
           </button>
         </header>
         <div className="office-status-columns" dir="rtl">
@@ -121,12 +122,20 @@ export default function OfficeStatusCard({
                   disabled={readOnly}
                   onClick={() => setEditing("manager")}
                 >
-                  עריכת הערות מנהל
+                  עריכה
                 </button>
               )}
             </div>
             <small className="muted">עריכה לאדמין בלבד</small>
-            <p>{value.manager_notes || "אין הערות מנהל."}</p>
+            {managerComments(value).length ? (
+              <ol className="manager-comment-list">
+                {managerComments(value).map((comment) => (
+                  <li key={comment.id}>{comment.text}</li>
+                ))}
+              </ol>
+            ) : (
+              <p>אין הערות מנהל.</p>
+            )}
           </section>
         </div>
       </article>

@@ -90,7 +90,7 @@ export default function ContractChecklists({
                       aria-label={"עריכת " + item.title}
                       onClick={() => setEditing({ chapter, item })}
                     >
-                      עריכה והערה
+                      עריכה
                     </button>
                     {item.note && <p className="checklist-note">{item.note}</p>}
                     <small>{item.done ? "בוצע" : "לא בוצע"}</small>

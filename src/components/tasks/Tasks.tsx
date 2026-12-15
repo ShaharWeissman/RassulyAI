@@ -32,6 +32,7 @@ export default function Tasks({
   onManagerTasksSave?: (value: string) => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [managerDraft, setManagerDraft] = useState(managerTasks);
   const taskSections = [
     {
@@ -46,7 +47,14 @@ export default function Tasks({
   return (
     <>
       <section className="panel padded manager-tasks-panel">
-        <h2>הנחיות מנהל לפרויקט</h2>
+        <div className="section-heading">
+          <h2>הנחיות מנהל לפרויקט</h2>
+          {onManagerTasksSave && (
+            <button disabled={readOnly} onClick={() => setEditing(!editing)}>
+              {editing ? "סיום עריכה" : "עריכה"}
+            </button>
+          )}
+        </div>
         {onManagerTasksSave ? (
           <form
             onSubmit={(e) => {
@@ -58,12 +66,17 @@ export default function Tasks({
               <textarea
                 rows={4}
                 value={managerDraft}
+                readOnly={!editing}
                 onChange={(e) => setManagerDraft(e.target.value)}
                 placeholder="כתיבת משימות מנהל, הנחיות ונושאים למעקב"
               />
             </Field>
             <div className="form-actions">
-              <button className="primary" type="submit">
+              <button
+                className="primary"
+                type="submit"
+                disabled={!editing || readOnly}
+              >
                 שמירת משימות מנהל
               </button>
             </div>

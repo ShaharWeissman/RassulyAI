@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type {
   OfficeProjectStatus as OfficeStatus,
   Project,
@@ -84,7 +84,7 @@ export default function App() {
   const [page, setPage] = useState("dashboard");
   const [projectId, setProjectId] = useState("");
   const [openIds, setOpenIds] = useState<string[]>([]);
-  const [module, setModule] = useState("data");
+  const [module, setModule] = useState("costs");
   const [previews, setPreviews] = useState<
     Record<string, CompanyProjectSnapshot>
   >({});
@@ -167,7 +167,9 @@ export default function App() {
             ),
           );
           setModule(
-            Object.hasOwn(projectModules, saved.module) ? saved.module : "data",
+            Object.hasOwn(projectModules, saved.module)
+              ? saved.module
+              : "costs",
           );
         } else if (saved && navigationPageTitle(saved.page, admin)) {
           setPage(saved.page);
@@ -215,6 +217,47 @@ export default function App() {
     previews,
     data,
   ]);
+  const latestWorkspace = useRef({ data, pending });
+  latestWorkspace.current = { data, pending };
+  useEffect(() => {
+    if (
+      !cloudEnabled ||
+      !worker ||
+      worker.id === "admin" ||
+      currentWorkerId !== worker.id ||
+      page !== "dashboard"
+    )
+      return;
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      const snapshot = latestWorkspace.current;
+      if (refreshing || snapshot.pending || document.hidden) return;
+      refreshing = true;
+      try {
+        const workspace = await fetchWorkspace();
+        if (
+          active &&
+          !latestWorkspace.current.pending &&
+          latestWorkspace.current.data === snapshot.data
+        )
+          initialize(workspace.data, workspace.revision);
+      } catch {
+        /* Keep the existing workspace and normal save/retry controls. */
+      } finally {
+        refreshing = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 45000);
+    const focus = () => void refresh();
+    window.addEventListener("focus", focus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", focus);
+    };
+  }, [worker, currentWorkerId, page, initialize]);
   const assignedIds = assignedProjectIds(data, currentWorkerId);
   const notify = (message = "השינויים נשמרו בהצלחה") =>
     setNotice(cloudEnabled ? "" : message);
@@ -294,7 +337,7 @@ export default function App() {
       setOpenIds((ids) =>
         ids.includes(project.id) ? ids : [...ids, project.id],
       );
-      setModule("data");
+      setModule("costs");
       setPage("project");
     } catch (reason) {
       setNotice(
@@ -313,16 +356,20 @@ export default function App() {
       content?.scrollIntoView({ block: "start" });
     });
   };
-  const openProject = (id: string) => {
+  const openProject = (id: string, destination = "costs") => {
     if (!assignedIds.includes(id) && !previews[id]) return;
     setProjectId(id);
     setOpenIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
     setPage("project");
-    setModule("data");
+    setModule(destination);
     setNotice("");
     window.scrollTo({ top: 0 });
   };
-  const openAdminProject = async (owner: string, id: string) => {
+  const openAdminProject = async (
+    owner: string,
+    id: string,
+    destination = "costs",
+  ) => {
     if (!supervisor || switching) return;
     if (pending) {
       setNotice("יש להמתין לסיום השמירה לפני מעבר לפרויקט אחר.");
@@ -334,7 +381,7 @@ export default function App() {
       initialize(workspace.data, workspace.revision);
       setProjectId(id);
       setOpenIds([id]);
-      setModule("data");
+      setModule(destination);
       navigate("project");
     } catch {
       setNotice("לא ניתן לפתוח את הפרויקט.");
@@ -351,6 +398,9 @@ export default function App() {
           ? {
               ...s,
               manager_notes: supervisor ? s.manager_notes : v.manager_notes,
+              manager_comments: supervisor
+                ? s.manager_comments
+                : v.manager_comments,
               source: v.source,
             }
           : v,
@@ -441,7 +491,7 @@ export default function App() {
           setWorker(selected);
           setProjectId("");
           setOpenIds([]);
-          setModule("data");
+          setModule("costs");
           setNotice("");
           setPage("dashboard");
           window.scrollTo({ top: 0 });
@@ -549,7 +599,13 @@ export default function App() {
                   <AdminOverview
                     key={page}
                     section={page}
-                    onProject={(owner, id) => void openAdminProject(owner, id)}
+                    onProject={(owner, id) =>
+                      void openAdminProject(
+                        owner,
+                        id,
+                        page === "office" ? "office" : "costs",
+                      )
+                    }
                   />
                 )}
               {page === "dashboard" && (
@@ -593,7 +649,7 @@ export default function App() {
                     setOpenIds(remaining);
                     if (id === projectId) {
                       setProjectId(remaining.at(-1) ?? "");
-                      setModule("data");
+                      setModule("costs");
                       if (!remaining.length) setPage("dashboard");
                     }
                   }}
@@ -693,7 +749,14 @@ export default function App() {
                   }}
                   onProtocolSave={(p) => {
                     if (!assignedIds.includes(p.project_id)) return;
-                    setData((d) => ({ ...d, protocols: [...d.protocols, p] }));
+                    setData((d) => ({
+                      ...d,
+                      protocols: d.protocols.some((item) => item.id === p.id)
+                        ? d.protocols.map((item) =>
+                            item.id === p.id ? p : item,
+                          )
+                        : [...d.protocols, p],
+                    }));
                     notify("הפרוטוקול נשמר");
                   }}
                 />
@@ -706,7 +769,7 @@ export default function App() {
                 <OfficeProjectStatus
                   data={userData}
                   onSave={saveOffice}
-                  onOpen={openProject}
+                  onOpen={(id) => openProject(id, "office")}
                 />
               )}{" "}
               {!supervisor && page === "car" && (

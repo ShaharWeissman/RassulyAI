@@ -10,7 +10,6 @@ export type PageDestination =
   | "contacts"
   | "skills";
 export const projectModules = {
-  data: "נתוני פרויקט",
   costs: "עלויות פרויקט",
   schedule: "לוחות זמנים",
   tasks: "משימות",
@@ -24,7 +23,6 @@ export const projectManagementTabs = [
   { id: "office", label: "סטטוס פרויקטים משרדי" },
 ] as const;
 export const primaryProjectModules = [
-  { id: "data", label: "נתוני פרויקט" },
   { id: "costs", label: "עלויות פרויקט" },
   { id: "schedule", label: "לוחות זמנים" },
   { id: "management", label: "ניהול" },
@@ -65,13 +63,6 @@ const groups: NavigationGroup[] = [
         label: "כלל הפרויקטים בחברה",
         icon: "building",
         target: { page: "company-projects" },
-      },
-      {
-        id: "project-data",
-        label: "נתוני פרויקט",
-        icon: "building",
-        target: { module: "data" },
-        projectOnly: true,
       },
       {
         id: "project-costs",

@@ -1,5 +1,10 @@
 import { useState } from "react";
-import type { CostVarianceItem, Project, ProjectCost } from "../../types";
+import type {
+  CostVarianceItem,
+  Project,
+  ProjectCost,
+  CostWorkbook,
+} from "../../types";
 import { Badge, Field, Modal, Table } from "../ui";
 import ContractorInvoices from "./ContractorInvoices";
 import ModuleTabs from "../ui/ModuleTabs";
@@ -38,8 +43,10 @@ export default function Costs({
   onVarianceSave,
   onImport,
   onInvoicesSave,
+  onPlanningSave,
   readOnly = false,
 }: {
+  onPlanningSave: (workbook: CostWorkbook) => void;
   readOnly?: boolean;
   project: Project;
   costs: ProjectCost[];
@@ -146,7 +153,7 @@ export default function Costs({
                   setEditing(true);
                 }}
               >
-                עריכת עלויות
+                עריכה
               </button>
             )}
           </div>
@@ -168,7 +175,13 @@ export default function Costs({
             readOnly={readOnly}
           />
         )}
-        {view === "planning" && <PlanningCosts project={project} />}
+        {view === "planning" && (
+          <PlanningCosts
+            project={project}
+            onSave={onPlanningSave}
+            readOnly={readOnly}
+          />
+        )}
         {view === "summary" && (
           <>
             <CostOverview project={project} costs={costs} />

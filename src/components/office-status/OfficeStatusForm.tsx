@@ -1,3 +1,4 @@
+import { managerComments } from "../../utils/managerComments";
 import { useState } from "react";
 import type {
   OfficeProjectStatus,
@@ -36,6 +37,9 @@ export default function OfficeStatusForm({
 }) {
   const [draft, setDraft] = useState(() => ({
     ...value,
+    ...(scope === "manager"
+      ? { manager_comments: managerComments(value) }
+      : {}),
     schedule_notes:
       value.schedule_notes ||
       (!value.status_version ? defaultScheduleNotes : ""),
@@ -106,6 +110,14 @@ export default function OfficeStatusForm({
             next.legacy_proposed_solution = value.proposed_solution;
           next.proposed_solution = rows
             .map((row, index) => String(index + 1) + ". " + row.solution)
+            .join("\n\n");
+        }
+        if (scope === "manager" && admin) {
+          next.manager_comments = (draft.manager_comments ?? [])
+            .map((comment) => ({ ...comment, text: comment.text.trim() }))
+            .filter((comment) => comment.text);
+          next.manager_notes = next.manager_comments
+            .map((comment) => comment.text)
             .join("\n\n");
         }
         onSave(next);
@@ -440,17 +452,64 @@ export default function OfficeStatusForm({
         </>
       )}
       {scope === "manager" && (
-        <Field label="הערות מנהל · אדמין בלבד" className="full">
-          <textarea
-            readOnly={!admin}
-            rows={6}
-            maxLength={6000}
-            value={draft.manager_notes}
-            onChange={(e) =>
-              setDraft({ ...draft, manager_notes: e.target.value })
+        <section className="full manager-comments-editor">
+          <p className="muted">כל הערה נספרת בנפרד בכרטיס הפרויקט של העובד.</p>
+          {(draft.manager_comments ?? []).map((comment, index) => (
+            <div key={comment.id} className="manager-comment-edit">
+              <Field label={"הערת מנהל " + (index + 1)}>
+                <textarea
+                  readOnly={!admin}
+                  rows={3}
+                  maxLength={6000}
+                  value={comment.text}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      manager_comments: draft.manager_comments?.map((item) =>
+                        item.id === comment.id
+                          ? { ...item, text: event.target.value }
+                          : item,
+                      ),
+                    })
+                  }
+                />
+              </Field>
+              <button
+                type="button"
+                disabled={!admin}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    manager_comments: draft.manager_comments?.filter(
+                      (item) => item.id !== comment.id,
+                    ),
+                  })
+                }
+              >
+                הסרת הערה
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            disabled={!admin || (draft.manager_comments?.length ?? 0) >= 100}
+            onClick={() =>
+              setDraft({
+                ...draft,
+                manager_comments: [
+                  ...(draft.manager_comments ?? []),
+                  {
+                    id: crypto.randomUUID(),
+                    text: "",
+                    created_at: new Date().toISOString(),
+                  },
+                ],
+              })
             }
-          />
-        </Field>
+          >
+            הוספת הערה
+          </button>
+        </section>
       )}
       <p className="muted full">
         תאריך הבדיקה והעדכון האחרון מתעדכן אוטומטית בשמירה. שדות הסטטוס האחרים

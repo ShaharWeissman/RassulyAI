@@ -1,3 +1,7 @@
+import {
+  managerCommentCount,
+  managerCommentLabel,
+} from "../utils/managerComments";
 import type { AppData } from "../types";
 import { Badge, Icon } from "../components/ui";
 import ExportProjectsButton from "../components/ui/ExportProjectsButton";
@@ -8,7 +12,7 @@ export default function Dashboard({
   workerName,
 }: {
   data: AppData;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, module?: string) => void;
   onNavigate: (page: string) => void;
   workerName: string;
 }) {
@@ -104,54 +108,73 @@ export default function Dashboard({
               (s) => s.project_id === p.id,
             );
             const condition = office?.condition ?? "לא סווג";
+            const comments = managerCommentCount(office);
             return (
-              <button
-                className="project-card"
+              <article
+                className={
+                  "project-card" + (comments ? " has-manager-comments" : "")
+                }
                 key={p.id}
-                onClick={() => onOpen(p.id)}
               >
-                <div className="card-top">
-                  <span className="project-icon">
-                    <Icon name="building" size={24} />
-                  </span>
-                  <Badge>{p.status}</Badge>
-                </div>
-                <span className="project-code" dir="ltr">
-                  {p.code}
-                </span>
-                <h3>{p.name}</h3>
-                <p className="muted">{p.client}</p>
-                <p className="muted">
-                  עדכון אחרון:{" "}
-                  {office?.updated_at
-                    ? new Date(office.updated_at).toLocaleDateString("he-IL")
-                    : "טרם עודכן"}
-                </p>
-                {p.transferred_from && (
-                  <Badge>הועבר מ{p.transferred_from}</Badge>
-                )}
-                <div className="stage-row">
-                  <span className="muted">שלב פרויקט</span>
-                  <strong>{p.current_stage}</strong>
-                </div>
-                <div className="card-bottom">
-                  <span
-                    className={
-                      condition === "תקין"
-                        ? "condition-ok"
-                        : condition === "לא סווג"
-                          ? "muted"
-                          : "condition-warning"
-                    }
+                {comments > 0 && (
+                  <button
+                    className="manager-note-indicator"
+                    onClick={() => onOpen(p.id, "office")}
+                    aria-label={managerCommentLabel(comments) + " · " + p.name}
                   >
-                    <span className="dot" />
-                    {condition}
+                    <span className="manager-note-sparkle" aria-hidden="true">
+                      ✦
+                    </span>
+                    {managerCommentLabel(comments)}
+                  </button>
+                )}
+                <button
+                  className="project-card-main"
+                  onClick={() => onOpen(p.id)}
+                >
+                  <div className="card-top">
+                    <span className="project-icon">
+                      <Icon name="building" size={24} />
+                    </span>
+                    <Badge>{p.status}</Badge>
+                  </div>
+                  <span className="project-code" dir="ltr">
+                    {p.code}
                   </span>
-                  <span className="open-project">
-                    פתיחת פרויקט <Icon name="arrow" size={16} />
-                  </span>
-                </div>
-              </button>
+                  <h3>{p.name}</h3>
+                  <p className="muted">{p.client}</p>
+                  <p className="muted">
+                    עדכון אחרון:{" "}
+                    {office?.updated_at
+                      ? new Date(office.updated_at).toLocaleDateString("he-IL")
+                      : "טרם עודכן"}
+                  </p>
+                  {p.transferred_from && (
+                    <Badge>הועבר מ{p.transferred_from}</Badge>
+                  )}
+                  <div className="stage-row">
+                    <span className="muted">שלב פרויקט</span>
+                    <strong>{p.current_stage}</strong>
+                  </div>
+                  <div className="card-bottom">
+                    <span
+                      className={
+                        condition === "תקין"
+                          ? "condition-ok"
+                          : condition === "לא סווג"
+                            ? "muted"
+                            : "condition-warning"
+                      }
+                    >
+                      <span className="dot" />
+                      {condition}
+                    </span>
+                    <span className="open-project">
+                      פתיחת פרויקט <Icon name="arrow" size={16} />
+                    </span>
+                  </div>
+                </button>
+              </article>
             );
           })}
         </div>

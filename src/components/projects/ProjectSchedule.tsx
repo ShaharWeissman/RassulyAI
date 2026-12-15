@@ -141,7 +141,7 @@ export default function ProjectSchedule({
               disabled={readOnly}
               onClick={() => open("edit")}
             >
-              <Icon name="edit" size={17} /> עריכת נתוני לוחות זמנים
+              <Icon name="edit" size={17} /> עריכה
             </button>
           </div>
         </div>

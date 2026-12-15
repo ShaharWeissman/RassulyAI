@@ -23,6 +23,7 @@ export default function Protocols({
   onSave: (p: Protocol) => void;
 }) {
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Protocol>();
   const [items, setItems] = useState<ProtocolItem[]>([newItem()]);
   const [selected, setSelected] = useState<string | null>(null);
   const [audio, setAudio] = useState<File>();
@@ -74,6 +75,7 @@ export default function Protocols({
               className="primary"
               disabled={transcribing || readOnly}
               onClick={() => {
+                setEditing(undefined);
                 setItems([newItem()]);
                 setAudio(undefined);
                 setTranscript("");
@@ -114,36 +116,44 @@ export default function Protocols({
       </section>
       {creating && (
         <section className="panel padded">
-          <h2>פרוטוקול חדש</h2>
+          <h2>{editing ? "עריכת פרוטוקול" : "פרוטוקול חדש"}</h2>
           <form
             className="form-grid"
             onSubmit={(e) => {
               e.preventDefault();
-              if (transcribing) return;
+              if (transcribing || readOnly) return;
               const f = new FormData(e.currentTarget);
               const files = f
                 .getAll("attachments")
                 .filter((v): v is File => v instanceof File && !!v.name);
               onSave({
-                id: crypto.randomUUID(),
+                id: editing?.id ?? crypto.randomUUID(),
                 project_id: projectId,
                 protocol_type: String(f.get("type")),
                 date: String(f.get("date")),
                 participants: String(f.get("participants")),
                 summary: String(f.get("summary")),
-                ...(transcript.trim() && { transcript: transcript.trim() }),
+                transcript: transcript.trim() || undefined,
                 items,
-                attachments: files.map((file) => ({
-                  name: file.name,
-                  size: file.size,
-                  type: file.type,
-                })),
+                attachments: [
+                  ...(editing?.attachments ?? []),
+                  ...files.map((file) => ({
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                  })),
+                ],
               });
               setCreating(false);
             }}
           >
             <Field label="סוג פרוטוקול">
-              <select name="type">
+              <select name="type" defaultValue={editing?.protocol_type}>
+                {editing && (
+                  <option value={editing.protocol_type}>
+                    {editing.protocol_type}
+                  </option>
+                )}
                 <Options
                   values={[
                     "פגישת סטטוס",
@@ -159,18 +169,26 @@ export default function Protocols({
                 required
                 type="date"
                 name="date"
-                defaultValue={new Date().toLocaleDateString("en-CA")}
+                defaultValue={
+                  editing?.date ?? new Date().toLocaleDateString("en-CA")
+                }
               />
             </Field>
             <Field label="משתתפים" className="full">
               <input
                 required
                 name="participants"
+                defaultValue={editing?.participants}
                 placeholder="שמות המשתתפים בפגישה"
               />
             </Field>
             <Field label="סיכום / החלטות" className="full">
-              <textarea required name="summary" rows={3} />
+              <textarea
+                required
+                name="summary"
+                rows={3}
+                defaultValue={editing?.summary}
+              />
             </Field>
             <section className="full">
               <h3>תמלול הקלטת ישיבה</h3>
@@ -299,6 +317,20 @@ export default function Protocols({
           <div className="section-heading">
             <h2>{protocol.protocol_type}</h2>
             <span>{protocol.date}</span>
+            <button
+              disabled={readOnly}
+              onClick={() => {
+                setEditing(protocol);
+                setItems(structuredClone(protocol.items));
+                setTranscript(protocol.transcript ?? "");
+                setAudio(undefined);
+                setTranscriptionError("");
+                setCreating(true);
+                setSelected(null);
+              }}
+            >
+              עריכה
+            </button>
           </div>
           <dl className="protocol-details">
             <dt>משתתפים</dt>

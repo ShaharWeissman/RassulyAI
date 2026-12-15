@@ -18,7 +18,7 @@ export default function ProjectData({
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h2>נתוני פרויקט</h2>
+            <h2>פרטי הפרויקט ושלב</h2>
             <p className="muted">פרטי הפרויקט והשלב הנוכחי</p>
           </div>
           <div className="inline-actions">
@@ -30,7 +30,7 @@ export default function ProjectData({
               }}
             >
               <Icon name="edit" size={16} />
-              עריכת נתוני פרויקט
+              עריכה
             </button>
           </div>
         </div>

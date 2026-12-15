@@ -8,14 +8,41 @@ const currency = (value: number) =>
     currency: "ILS",
     maximumFractionDigits: 0,
   }).format(value);
-export default function CostPie({ costs }: { costs: ProjectCost[] }) {
+export default function CostPie({
+  costs,
+  title = "חלוקה לפי פרקים",
+  parts,
+  fixedContract = false,
+}: {
+  costs: ProjectCost[];
+  title?: string;
+  parts?: { label: string; amount: number | null }[];
+  fixedContract?: boolean;
+}) {
   const [metric, setMetric] = useState<"contractual" | "approved" | "actual">(
     "contractual",
   );
-  const total = costs.reduce((sum, cost) => sum + cost[metric], 0);
+  const rows = parts
+    ? parts
+        .filter((part) => part.amount !== null)
+        .map((part, index) => ({
+          id: "part-" + index,
+          chapter: part.label,
+          contractual: part.amount!,
+          approved: part.amount!,
+          actual: part.amount!,
+        }))
+    : costs;
+  const total = rows.reduce((sum, cost) => sum + cost[metric], 0);
+  const positive = rows.reduce(
+    (sum, cost) => sum + Math.max(0, cost[metric]),
+    0,
+  );
+  const missing = parts?.some((part) => part.amount === null);
+  const negative = rows.some((cost) => cost[metric] < 0);
   let angle = -Math.PI / 2;
-  const sectors = costs.map((cost, index) => {
-    const fraction = total ? cost[metric] / total : 0;
+  const sectors = rows.map((cost, index) => {
+    const fraction = positive ? Math.max(0, cost[metric]) / positive : 0;
     const start = angle;
     angle += fraction * Math.PI * 2;
     const end = angle,
@@ -27,30 +54,30 @@ export default function CostPie({ costs }: { costs: ProjectCost[] }) {
   });
   return (
     <section className="panel padded cost-pie-panel">
-      <h2>חלוקה לפי פרקים</h2>
-      <label className="pie-metric">
-        הצגה לפי
-        <select
-          value={metric}
-          onChange={(e) => setMetric(e.target.value as typeof metric)}
-        >
-          <option value="contractual">סכום חוזי</option>
-          <option value="approved">סכום מאושר</option>
-          <option value="actual">ביצוע בפועל</option>
-        </select>
-      </label>
+      <h2>{title}</h2>
+      {!parts && !fixedContract && (
+        <label className="pie-metric">
+          הצגה לפי
+          <select
+            value={metric}
+            onChange={(e) => setMetric(e.target.value as typeof metric)}
+          >
+            <option value="contractual">סכום חוזי</option>
+            <option value="approved">סכום מאושר</option>
+            <option value="actual">ביצוע בפועל</option>
+          </select>
+        </label>
+      )}
       <svg
         className="cost-pie"
         viewBox="0 0 240 240"
         role="img"
         aria-label={
-          costs.length
-            ? `תרשים עוגה של עלויות לפי פרקים, סך הכול ${currency(total)}`
-            : "תרשים עלויות לפי פרקים · טרם הוזנו נתונים"
+          title + " · " + (rows.length ? currency(total) : "טרם הוזנו נתונים")
         }
       >
-        <title>חלוקת עלויות הפרויקט לפי פרק</title>
-        {!total ? (
+        <title>{title}</title>
+        {!positive ? (
           <circle cx="120" cy="120" r="94" fill="#e8eeec" />
         ) : (
           sectors
@@ -93,7 +120,7 @@ export default function CostPie({ costs }: { costs: ProjectCost[] }) {
       </svg>
       <div className="pie-total">
         <span>סה״כ</span>
-        <strong>{costs.length ? currency(total) : "טרם הוזנו נתונים"}</strong>
+        <strong>{rows.length ? currency(total) : "טרם הוזנו נתונים"}</strong>
       </div>
       <ul className="pie-legend">
         {sectors.map((s) => (
@@ -107,7 +134,19 @@ export default function CostPie({ costs }: { costs: ProjectCost[] }) {
           </li>
         ))}
       </ul>
-      {!total && <p className="muted">הזנת סכומים תציג את החלוקה בעוגה.</p>}
+      {parts && <p className="muted">לפני מע״מ ואגרות.</p>}
+      {missing && (
+        <p className="notice">
+          חסרים רכיבי עלות. העוגה מציגה את הנתונים שהוזנו בלבד.
+        </p>
+      )}
+      {negative && (
+        <p className="notice">
+          סכומים שליליים מוצגים כקיזוז במקרא ובסה״כ; אחוזי העוגה מתייחסים
+          לרכיבים החיוביים בלבד.
+        </p>
+      )}
+      {!positive && <p className="muted">הזנת סכומים תציג את החלוקה בעוגה.</p>}
     </section>
   );
 }

@@ -179,7 +179,7 @@ export default function ProjectQuality({
                   setError("");
                 }}
               >
-                פתיחת סיור
+                {readOnly ? "צפייה" : "עריכה"}
               </button>
             </div>
             <span className="muted">
