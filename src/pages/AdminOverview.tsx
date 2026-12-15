@@ -1,3 +1,4 @@
+import ExecutiveOfficeStatus from "./ExecutiveOfficeStatus";
 import OfficeStatusTable from "../components/office-status/OfficeStatusTable";
 
 import { isVisibleProject } from "../data/projectVisibility";
@@ -19,7 +20,17 @@ const titles: Record<Section, string> = {
 };
 const mileageHeaders = ["מנהל פרויקט", "רכב", "חודש", "קילומטרז׳", "הערות"];
 
-export default function AdminOverview({
+export default function AdminOverview(props: {
+  section: Section;
+  onProject: (owner: string, project: string) => void;
+}) {
+  return props.section === "office" ? (
+    <ExecutiveOfficeStatus />
+  ) : (
+    <AdminOverviewContent {...props} />
+  );
+}
+function AdminOverviewContent({
   section,
   onProject,
 }: {

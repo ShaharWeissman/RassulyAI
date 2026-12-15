@@ -1,0 +1,514 @@
+.executive-office {
+  --exec-border: #d9e4df;
+  --exec-muted: #70827b;
+  font-size: 14px;
+}
+.executive-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.app-shell .executive-heading h1 {
+  font-size: 26px;
+  margin: 0;
+}
+.executive-heading p {
+  margin: 4px 0 0;
+  color: var(--exec-muted);
+}
+.executive-heading-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.executive-heading-actions small {
+  color: var(--exec-muted);
+}
+.executive-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.executive-kpis > button {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 82px;
+  gap: 3px;
+  background: white;
+  border: 1px solid var(--exec-border);
+  border-radius: 12px;
+  padding: 10px 16px;
+  color: #193d35;
+}
+.executive-kpis strong {
+  font-size: 23px;
+  font-weight: 800;
+}
+.executive-kpis small {
+  color: var(--exec-muted);
+  font-size: 12px;
+}
+.executive-kpis > button.selected {
+  border-color: #18828d;
+  background: #e7f4ef;
+  box-shadow: inset 0 -3px #18828d;
+}
+.executive-money-bases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #f5faf7;
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.executive-filters {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  flex-wrap: wrap;
+  padding: 10px;
+  background: #f8fbf9;
+  border: 1px solid var(--exec-border);
+  border-radius: 12px;
+  position: relative;
+  z-index: 5;
+}
+.executive-filters > label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: #5e736b;
+  min-width: 110px;
+}
+.executive-filters input,
+.executive-filters select {
+  padding: 6px 8px;
+  min-height: 34px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.executive-search {
+  flex: 1;
+  min-width: 200px !important;
+}
+.executive-filters .executive-checkbox {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 6px;
+}
+.executive-checkbox input {
+  min-height: 0;
+  width: 15px;
+}
+.executive-multifilter {
+  position: relative;
+  font-size: 12px;
+}
+.executive-multifilter > summary {
+  list-style: none;
+  padding: 9px 11px;
+  border: 1px solid var(--exec-border);
+  border-radius: 7px;
+  background: white;
+  cursor: pointer;
+  min-width: 110px;
+}
+.executive-multifilter > summary::after {
+  content: "⌄";
+  margin-inline-start: 10px;
+}
+.executive-multifilter > div {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(100% + 5px);
+  min-width: 240px;
+  max-height: 280px;
+  overflow: auto;
+  background: white;
+  padding: 8px;
+  border: 1px solid var(--exec-border);
+  box-shadow: 0 8px 24px #12332918;
+  border-radius: 10px;
+  z-index: 20;
+}
+.executive-multifilter label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+  font-size: 12px;
+}
+.executive-multifilter input {
+  width: 15px;
+  min-height: 0;
+}
+.executive-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  color: #597269;
+  font-size: 12px;
+}
+.executive-toolbar > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.executive-office button {
+  font-size: 12px;
+  min-height: 32px;
+}
+.executive-toolbar button {
+  padding: 5px 10px;
+}
+.executive-toolbar button[aria-pressed="true"] {
+  background: #e4f1ec;
+  border-color: #4a9f8b;
+}
+.executive-draft-hint {
+  padding: 7px 12px;
+  background: #fff5dd;
+  border-radius: 8px;
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+.executive-list {
+  overflow: auto;
+  max-height: calc(100dvh - 365px);
+  min-height: 240px;
+  overscroll-behavior: contain;
+  border: 1px solid var(--exec-border);
+  border-radius: 12px;
+  background: white;
+}
+.executive-manager-group {
+  min-width: 1250px;
+}
+.executive-manager-heading {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+  padding: 12px 16px !important;
+  min-height: 52px !important;
+  background: #eaf2ee !important;
+  color: #1d4e42 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--exec-border) !important;
+  border-radius: 0 !important;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  text-align: start;
+  box-shadow: none !important;
+}
+.executive-manager-heading strong {
+  font-size: 15px;
+  min-width: 150px;
+}
+.executive-manager-heading small {
+  margin-inline-start: auto;
+}
+.executive-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.executive-table .col-toggle {
+  width: 34px;
+}
+.executive-table .col-project {
+  width: 14%;
+}
+.executive-table .col-status {
+  width: 11%;
+}
+.executive-table .col-date {
+  width: 8%;
+}
+.executive-table .col-money {
+  width: 8%;
+}
+.executive-table .col-detail {
+  width: 21%;
+}
+.executive-table .col-blockers {
+  width: 10%;
+}
+.executive-table .col-comments {
+  width: 12%;
+}
+.app-shell .executive-table thead th {
+  position: sticky;
+  top: 52px;
+  background: #f7faf8;
+  z-index: 2;
+  padding: 6px 7px;
+  border-bottom: 1px solid var(--exec-border);
+  font-size: 11px;
+}
+.executive-table thead button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 11px !important;
+  font-weight: 700;
+  min-height: 25px !important;
+  color: #526e62;
+}
+.app-shell .executive-table tbody td,
+.app-shell .executive-table tbody th {
+  padding: 9px 7px;
+  border-bottom: 1px solid #e5ece8;
+  vertical-align: middle;
+  font-size: 12px;
+}
+.executive-project-row {
+  height: 68px;
+  cursor: pointer;
+}
+.executive-project-row:hover,
+.executive-project-row.is-open {
+  background: #f0f8f5;
+}
+.executive-project-row > th > button {
+  display: block;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #174e43;
+  font-weight: 750;
+  line-height: 1.4;
+  font-size: 13px;
+}
+.executive-project-row small {
+  display: block;
+  color: #7b8983;
+  font-size: 10px;
+  margin-top: 4px;
+}
+.executive-project-row > td:first-child button {
+  padding: 3px 5px;
+  min-width: 24px;
+  min-height: 24px;
+}
+.executive-clamp,
+.executive-status-tag {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+  max-height: 3em;
+  overflow-wrap: anywhere;
+}
+.executive-status-tag {
+  background: #edf4f1;
+  border-radius: 7px;
+  padding: 3px 5px;
+  font-size: 11px;
+}
+.executive-inactive {
+  display: inline-block;
+  background: #e8ebe9;
+  color: #718078;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 10px;
+}
+.executive-comment-shortcut {
+  color: #29697e;
+  background: transparent;
+  border: 0;
+  text-align: start;
+  width: 100%;
+  padding: 0;
+  font-size: 11px !important;
+}
+.executive-comment-shortcut > span:first-child {
+  display: block;
+  font-weight: 700;
+  font-size: 10px;
+  margin-bottom: 3px;
+}
+.executive-comment-shortcut .executive-clamp {
+  font-size: 11px;
+}
+.executive-office .has-blocker {
+  color: #a94747;
+}
+.executive-office .is-stale {
+  color: #a16b25;
+}
+.app-shell .executive-expanded-row > td {
+  padding: 0 !important;
+}
+.executive-project-detail {
+  display: grid;
+  grid-template-columns: 25fr 45fr 30fr;
+  background: #fbfdfb;
+  border-bottom: 2px solid #d6e6dd;
+}
+.executive-project-detail > section {
+  padding: 20px;
+  border-inline-end: 1px solid var(--exec-border);
+  min-width: 0;
+}
+.executive-project-detail h3 {
+  font-size: 15px;
+  margin: 0 0 14px;
+}
+.executive-project-detail dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.executive-project-detail dt {
+  color: var(--exec-muted);
+  font-size: 11px;
+}
+.executive-project-detail dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.executive-full-text,
+.executive-blocker-detail p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.executive-blocker-detail {
+  background: #fcf1ef;
+  border: 1px solid #f1dbd6;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+.executive-blocker-detail strong {
+  font-size: 12px;
+  color: #994a45;
+}
+.executive-comments {
+  background: #f2f7f4;
+}
+.executive-comments ol {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  max-height: 350px;
+  overflow: auto;
+}
+.executive-comments li {
+  padding: 12px 0;
+  border-bottom: 1px solid #dce7e0;
+}
+.executive-comments li header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+}
+.executive-comments time {
+  color: var(--exec-muted);
+  font-size: 10px;
+}
+.executive-comments li p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.executive-comments form label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.executive-comments textarea {
+  background: white;
+  font-size: 13px;
+  line-height: 1.7;
+  resize: vertical;
+}
+.executive-comments form button {
+  margin-top: 8px;
+}
+.executive-saved {
+  color: #277653;
+  font-size: 12px;
+}
+.executive-office.is-expanded .executive-project-row {
+  height: 95px;
+}
+.executive-office.is-expanded .executive-clamp {
+  -webkit-line-clamp: 4;
+  max-height: 6em;
+}
+@media (max-width: 1100px) {
+  .executive-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .executive-heading {
+    align-items: start;
+  }
+  .executive-list {
+    max-height: 65dvh;
+  }
+}
+@media (max-width: 650px) {
+  .executive-heading {
+    display: block;
+  }
+  .executive-heading-actions {
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+  .executive-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .executive-project-detail {
+    grid-template-columns: 1fr;
+  }
+}
+.executive-project-row > th > button {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.executive-project-row small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 14px;
+}
+.executive-office .executive-filters button:focus-visible,
+.executive-project-row button:focus-visible {
+  outline: 2px solid #148696;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .executive-office * {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
+.executive-filters {
+  position: sticky;
+  top: 64px;
+}

@@ -1,5 +1,7 @@
 import type { OfficeProjectStatus } from "../types";
-export const managerComments = (status?: OfficeProjectStatus) =>
+export const managerComments = (
+  status?: OfficeProjectStatus,
+): NonNullable<OfficeProjectStatus["manager_comments"]> =>
   status?.manager_comments ??
   (status?.manager_notes.trim()
     ? [
