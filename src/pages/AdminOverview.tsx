@@ -1,9 +1,5 @@
-import {
-  officeFinancials,
-  statusBlockers,
-  statusDate,
-} from "../utils/officeStatus";
-import { costMoney } from "../utils/projectCostTotals";
+import OfficeStatusTable from "../components/office-status/OfficeStatusTable";
+
 import { isVisibleProject } from "../data/projectVisibility";
 import { useEffect, useState } from "react";
 import { Badge, Field, Table } from "../components/ui";
@@ -372,74 +368,22 @@ export default function AdminOverview({
                     <h2>{worker.name}</h2>
                     <span className="muted">{rows.length} פרויקטים</span>
                   </div>
-                  <Table
-                    caption={`סטטוס משרדי — ${worker.name}`}
-                    headers={[
-                      "פרויקט",
-                      "סטטוס כללי",
-                      "לו״ז לגמר השלב",
-                      "הערות ללו״ז",
-                      "היקף כספי נטו",
-                      "מקור היקף כספי",
-                      "הערות להיקף הכספי",
-                      "יתרה לביצוע",
-                      "סטטוס מפורט",
-                      "בעיות / חסמים",
-                      "פתרון מוצע",
-                      "בדיקה ועדכון אחרון",
-                      "הערות מנהל",
-                      "פעולה",
-                    ]}
-                  >
-                    {rows.map(({ project, office, costs }) => {
-                      const financial = office
-                        ? officeFinancials(project, costs, office)
-                        : undefined;
-                      return (
-                        <tr key={project.id}>
-                          <th scope="row">{project.name}</th>
-                          <td>{office?.short_status || "—"}</td>
-                          <td>{statusDate(office?.stage_due_date ?? "")}</td>
-                          <td>{office?.schedule_notes || "—"}</td>
-                          <td>{costMoney(financial?.scope ?? null)}</td>
-                          <td>
-                            {office?.budget_source || "טרם נבחר"}
-                            <small className="office-source-caption">
-                              {financial?.origin}
-                            </small>
-                          </td>
-                          <td>{office?.budget_notes || "—"}</td>
-                          <td>
-                            {financial?.execution
-                              ? costMoney(financial.remaining)
-                              : "לא רלוונטי"}
-                          </td>
-                          <td className="office-table-text">
-                            {office?.detailed_status || "—"}
-                          </td>
-                          <td className="office-table-text">
-                            {office
-                              ? statusBlockers(office).join("\n\n") || "—"
-                              : "—"}
-                          </td>
-                          <td className="office-table-text">
-                            {office?.proposed_solution || "—"}
-                          </td>
-                          <td>{statusDate(office?.updated_at ?? "")}</td>
-                          <td className="office-table-text">
-                            {office?.manager_notes || "—"}
-                          </td>
-                          <td>
-                            <button
-                              onClick={() => onProject(worker.id, project.id)}
-                            >
-                              פתיחת פרויקט
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </Table>
+                  <OfficeStatusTable
+                    caption={"סטטוס משרדי — " + worker.name}
+                    admin
+                    rows={rows.flatMap((row) =>
+                      row.office
+                        ? [
+                            {
+                              project: row.project,
+                              status: row.office,
+                              costs: row.costs,
+                            },
+                          ]
+                        : [],
+                    )}
+                    onOpen={(project) => onProject(worker.id, project.id)}
+                  />
                 </section>
               );
             })}

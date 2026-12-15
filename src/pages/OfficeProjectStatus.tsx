@@ -1,6 +1,5 @@
 import type { AppData, OfficeProjectStatus as OfficeStatus } from "../types";
-import OfficeGeneralStatus from "../components/office-status/OfficeGeneralStatus";
-import OfficeStatusCard from "../components/office-status/OfficeStatusCard";
+import OfficeStatusTable from "../components/office-status/OfficeStatusTable";
 import ExportProjectsButton from "../components/ui/ExportProjectsButton";
 import FileSkillAction from "../components/ui/FileSkillAction";
 export default function OfficeProjectStatus({
@@ -31,43 +30,26 @@ export default function OfficeProjectStatus({
         />
         <ExportProjectsButton data={data} />
       </div>
-      <div className="office-status-grid">
-        {data.projects.map((project) => (
-          <section key={project.id}>
-            <h2>
-              <button
-                className="text-button strong"
-                onClick={() => onOpen(project.id)}
-              >
-                {project.name}
-              </button>
-            </h2>
-            <OfficeGeneralStatus
-              project={project}
-              costs={data.project_costs}
-              value={
-                data.office_project_status.find(
-                  (status) => status.project_id === project.id,
-                )!
-              }
-              onSave={onSave}
-            />
-            <OfficeStatusCard
-              project={project}
-              costs={data.project_costs}
-              key={project.id}
-              projectName={project.name}
-              value={
-                data.office_project_status.find(
-                  (status) => status.project_id === project.id,
-                )!
-              }
-              onSave={onSave}
-              onOpen={() => onOpen(project.id)}
-            />
-          </section>
-        ))}
-      </div>
+      <OfficeStatusTable
+        rows={data.projects.flatMap((project) => {
+          const status = data.office_project_status.find(
+            (row) => row.project_id === project.id,
+          );
+          return status
+            ? [
+                {
+                  project,
+                  status,
+                  costs: data.project_costs.filter(
+                    (row) => row.project_id === project.id,
+                  ),
+                },
+              ]
+            : [];
+        })}
+        onOpen={(project) => onOpen(project.id)}
+        onSave={onSave}
+      />
     </>
   );
 }

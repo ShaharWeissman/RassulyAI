@@ -1,5 +1,9 @@
 import ModuleTabs from "../components/ui/ModuleTabs";
-import { officeFinancials, statusBlockers } from "../utils/officeStatus";
+import {
+  officeFinancials,
+  statusBlockers,
+  statusResponses,
+} from "../utils/officeStatus";
 import OfficeGeneralStatus from "../components/office-status/OfficeGeneralStatus";
 import FileSkillAction from "../components/ui/FileSkillAction";
 import CreateSkillAction from "../components/ui/CreateSkillAction";
@@ -179,8 +183,17 @@ export default function ProjectWorkspace({
           <div>
             <strong>תקציר מנהלים · בעיות / חסמים</strong>
             <ul>
-              {blockers.map((text, index) => (
-                <li key={index}>{text}</li>
+              {statusResponses(office).map((row, index) => (
+                <li key={index}>
+                  <span className="blocker-summary-text">
+                    <strong>חסם {index + 1}: </strong>
+                    {row.problem}
+                  </span>
+                  <span className="blocker-summary-text">
+                    <strong>פתרון: </strong>
+                    {row.solution || "טרם שויך פתרון"}
+                  </span>
+                </li>
               ))}
             </ul>
           </div>

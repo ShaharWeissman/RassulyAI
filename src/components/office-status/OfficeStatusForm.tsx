@@ -7,11 +7,12 @@ import type {
 } from "../../types";
 import { Field, Options } from "../ui";
 import {
-  generalStatusOptions,
   financialScopeSources,
   officeFinancials,
   statusToday,
-  statusBlockers,
+  statusResponses,
+  defaultScheduleNotes,
+  defaultBudgetNotes,
 } from "../../utils/officeStatus";
 import { costMoney } from "../../utils/projectCostTotals";
 import { importFinancialScope } from "../../utils/importFinancialScope";
@@ -33,7 +34,21 @@ export default function OfficeStatusForm({
   onSave: (value: OfficeProjectStatus) => void;
   onCancel?: () => void;
 }) {
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useState(() => ({
+    ...value,
+    schedule_notes:
+      value.schedule_notes ||
+      (!value.status_version ? defaultScheduleNotes : ""),
+    budget_notes:
+      value.budget_notes || (!value.status_version ? defaultBudgetNotes : ""),
+    update_owner: value.update_owner || "לא נדרש",
+    ...(scope === "general"
+      ? {
+          budget: officeFinancials(project, costs, value).scope,
+          budget_mode: "manual" as const,
+        }
+      : {}),
+  }));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [filePreview, setFilePreview] = useState<{
@@ -42,11 +57,18 @@ export default function OfficeStatusForm({
     filename: string;
   }>();
   const financial = officeFinancials(project, costs, draft);
-  const blockers = statusBlockers(draft);
-  const setBlocker = (index: number, text: string) => {
-    const rows = [blockers[0] ?? "", blockers[1] ?? ""];
-    rows[index] = text;
-    setDraft({ ...draft, blockers: rows });
+  const responses = statusResponses(draft);
+  const updateResponse = (
+    index: number,
+    field: "problem" | "solution",
+    text: string,
+  ) => {
+    const rows = [
+      responses[0] ?? { problem: "", solution: "" },
+      responses[1] ?? { problem: "", solution: "" },
+    ];
+    rows[index] = { ...rows[index], [field]: text };
+    setDraft({ ...draft, blocker_responses: rows });
   };
   return (
     <form
@@ -57,32 +79,50 @@ export default function OfficeStatusForm({
         const next = {
           ...draft,
           updated_at: statusToday(),
+          status_version: 2 as const,
           manager_notes: admin ? draft.manager_notes : value.manager_notes,
         };
         if (scope === "detailed") {
-          next.blockers = blockers.map((text) => text.trim()).filter(Boolean);
+          const rows = responses
+            .map((row) => ({
+              problem: row.problem.trim(),
+              solution: row.solution.trim(),
+            }))
+            .filter((row) => row.problem || row.solution);
+          if (rows.some((row) => !row.problem || !row.solution)) {
+            setError(
+              "לכל בעיה / חסם יש להזין פתרון תואם. אין לשמור פתרון ללא בעיה.",
+            );
+            return;
+          }
+          next.blocker_responses = rows;
+          next.blockers = rows.map((row) => row.problem);
           next.major_issues = next.blockers.join("\n\n");
+          if (
+            !value.blocker_responses &&
+            value.proposed_solution &&
+            statusResponses(value).length !== 1
+          )
+            next.legacy_proposed_solution = value.proposed_solution;
+          next.proposed_solution = rows
+            .map((row, index) => String(index + 1) + ". " + row.solution)
+            .join("\n\n");
         }
         onSave(next);
       }}
     >
       {scope === "general" && (
         <>
-          <Field label="סטטוס כללי · מתוך רשימה" className="full">
-            <select
+          <Field label="סטטוס כללי · מילוי עצמאי" className="full">
+            <input
               required
+              maxLength={300}
               value={draft.short_status}
-              onChange={(e) =>
-                setDraft({ ...draft, short_status: e.target.value })
+              onChange={(event) =>
+                setDraft({ ...draft, short_status: event.target.value })
               }
-            >
-              <option value="">בחירת סטטוס</option>
-              {draft.short_status &&
-                !generalStatusOptions.some(
-                  (option) => option === draft.short_status,
-                ) && <option>{draft.short_status}</option>}
-              <Options values={[...generalStatusOptions]} />
-            </select>
+              placeholder="תמונת מצב תמציתית של הפרויקט"
+            />
           </Field>
           <Field label="לו״ז לגמר השלב · מילוי עצמאי">
             <input
@@ -137,23 +177,22 @@ export default function OfficeStatusForm({
             </select>
           </Field>
           <Field label="היקף כספי · נטו עלויות הקמה">
-            {draft.budget_source === "אחר" ? (
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={draft.budget ?? ""}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    budget:
-                      e.target.value === "" ? null : Number(e.target.value),
-                  })
-                }
-              />
-            ) : (
-              <input readOnly value={costMoney(financial.scope)} />
-            )}
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={draft.budget ?? ""}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  budget_mode: "manual",
+                  budget:
+                    event.target.value === ""
+                      ? null
+                      : Number(event.target.value),
+                })
+              }
+            />
             <small className="muted">{financial.origin}</small>
           </Field>
           {draft.budget_source &&
@@ -206,7 +245,16 @@ export default function OfficeStatusForm({
                       onClick={() => {
                         const inputs = { ...draft.financial_inputs };
                         delete inputs["חוזה"];
-                        setDraft({ ...draft, financial_inputs: inputs });
+                        const next = {
+                          ...draft,
+                          financial_inputs: inputs,
+                          budget_mode: "source" as const,
+                        };
+                        setDraft({
+                          ...next,
+                          budget: officeFinancials(project, costs, next).scope,
+                          budget_mode: "manual",
+                        });
                       }}
                     >
                       חזרה לחוזה מטבלת עלויות הפרויקט
@@ -228,6 +276,8 @@ export default function OfficeStatusForm({
                 onClick={() => {
                   setDraft({
                     ...draft,
+                    budget: filePreview.amount,
+                    budget_mode: "manual",
                     financial_inputs: {
                       ...draft.financial_inputs,
                       [filePreview.source]: {
@@ -257,18 +307,51 @@ export default function OfficeStatusForm({
               }
             />
           </Field>
-          <Field label="יתרה לביצוע · מחושבת אוטומטית">
-            <input
-              readOnly
-              value={
-                financial.execution
-                  ? costMoney(financial.remaining)
-                  : "לא רלוונטי לשלב זה"
+          <Field label="יתרה לביצוע · אופן קביעה">
+            <select
+              value={draft.remaining_mode ?? "automatic"}
+              disabled={!financial.execution}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  remaining_mode: event.target.value as "automatic" | "manual",
+                })
               }
-            />
+            >
+              <option value="automatic">חישוב אוטומטי</option>
+              <option value="manual">מילוי עצמאי</option>
+            </select>
+          </Field>
+          <Field label="יתרה לביצוע · פרויקטים בביצוע">
+            {draft.remaining_mode === "manual" && financial.execution ? (
+              <input
+                type="number"
+                step="0.01"
+                value={draft.remaining_amount ?? ""}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    remaining_amount:
+                      event.target.value === ""
+                        ? null
+                        : Number(event.target.value),
+                  })
+                }
+              />
+            ) : (
+              <input
+                readOnly
+                value={
+                  financial.execution
+                    ? costMoney(financial.remaining)
+                    : "לא רלוונטי לשלב זה"
+                }
+              />
+            )}
             <small className="muted">
-              היקף כספי פחות חשבון קבלן מצטבר נטו. את החשבון מגדירים בעלויות ←
-              חשבונות קבלן.
+              {draft.remaining_mode === "manual"
+                ? "מילוי עצמאי; אפשר לחזור לחישוב האוטומטי."
+                : "היקף כספי פחות חשבון קבלן מצטבר נטו."}
             </small>
           </Field>
           {financial.unpriced && (
@@ -291,29 +374,63 @@ export default function OfficeStatusForm({
               }
             />
           </Field>
-          {[0, 1].map((index) => (
-            <Field
-              key={index}
-              label={"בעיה / חסם " + (index + 1) + " · בתמצית"}
-            >
-              <textarea
-                rows={3}
-                maxLength={1000}
-                value={blockers[index] ?? ""}
-                onChange={(e) => setBlocker(index, e.target.value)}
-              />
-            </Field>
-          ))}
-          <Field label="פתרון מוצע · מילוי עצמאי" className="full">
-            <textarea
-              rows={4}
-              maxLength={5000}
-              value={draft.proposed_solution ?? ""}
-              onChange={(e) =>
-                setDraft({ ...draft, proposed_solution: e.target.value })
+          <Field label="הגורם הנדרש לעדכון · בחירה / מילוי" className="full">
+            <input
+              list="status-update-owner-options"
+              maxLength={200}
+              value={draft.update_owner}
+              onChange={(event) =>
+                setDraft({ ...draft, update_owner: event.target.value })
               }
+              placeholder="לא נדרש או שם הגורם האחראי"
             />
+            <datalist id="status-update-owner-options">
+              <option value="לא נדרש" />
+              <option value="מנהל הפרויקט" />
+              <option value="מנהל המשרד" />
+            </datalist>
           </Field>
+          <p className="muted full">
+            עד שני חסמים. לכל חסם יש להזין פתרון באותה שורה.
+          </p>
+          {[0, 1].map((index) => (
+            <fieldset key={index} className="full office-response-editor">
+              <legend>חסם ופתרון {index + 1}</legend>
+              <Field label={"בעיה / חסם " + (index + 1) + " · בתמצית"}>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={responses[index]?.problem ?? ""}
+                  onChange={(event) =>
+                    updateResponse(index, "problem", event.target.value)
+                  }
+                />
+              </Field>
+              <Field label={"פתרון מוצע לחסם " + (index + 1)}>
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={responses[index]?.solution ?? ""}
+                  onChange={(event) =>
+                    updateResponse(index, "solution", event.target.value)
+                  }
+                />
+              </Field>
+            </fieldset>
+          ))}
+          {(!value.blocker_responses &&
+            value.proposed_solution &&
+            statusResponses(value).length !== 1) ||
+          value.legacy_proposed_solution ? (
+            <div className="source-note full">
+              <strong>פתרון קודם לשיוך לחסמים</strong>
+              <p>{value.legacy_proposed_solution || value.proposed_solution}</p>
+              <small>
+                הנוסח הקודם נשמר; יש לשייך את הפתרונות לחסמים המתאימים בשורות
+                שמעל.
+              </small>
+            </div>
+          ) : null}
           {draft.manager_issue && (
             <div className="source-note full">
               <strong>נושא קודם לטיפול מנהל</strong>

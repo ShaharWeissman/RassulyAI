@@ -2,7 +2,11 @@ import { useState } from "react";
 import type { OfficeProjectStatus, Project, ProjectCost } from "../../types";
 import { Modal } from "../ui";
 import OfficeStatusForm from "./OfficeStatusForm";
-import { statusBlockers, statusDate } from "../../utils/officeStatus";
+import {
+  statusBlockers,
+  statusDate,
+  statusResponses,
+} from "../../utils/officeStatus";
 export default function OfficeStatusCard({
   value,
   projectName,
@@ -24,6 +28,7 @@ export default function OfficeStatusCard({
 }) {
   const [editing, setEditing] = useState<"detailed" | "manager">();
   const blockers = statusBlockers(value);
+  const responses = statusResponses(value);
   return (
     <>
       <article className="panel office-detailed-status">
@@ -41,13 +46,23 @@ export default function OfficeStatusCard({
             </small>
           </div>
           <button disabled={readOnly} onClick={() => setEditing("detailed")}>
-            עריכה
+            עריכת סטטוס מפורט
           </button>
         </header>
         <div className="office-status-columns" dir="rtl">
           <section>
             <h3>סטטוס מפורט</h3>
             <p>{value.detailed_status || "טרם הוזן סטטוס מפורט."}</p>
+            <dl className="office-detail-fields">
+              <div>
+                <dt>הגורם הנדרש לעדכון</dt>
+                <dd>{value.update_owner || "לא נדרש"}</dd>
+              </div>
+              <div>
+                <dt>תאריך בדיקה ועדכון אחרון</dt>
+                <dd>{statusDate(value.updated_at)}</dd>
+              </div>
+            </dl>
             {value.manager_issue && (
               <div className="office-legacy-note">
                 <strong>נושא קודם לטיפול מנהל</strong>
@@ -74,7 +89,29 @@ export default function OfficeStatusCard({
           </section>
           <section>
             <h3>פתרונות מוצעים</h3>
-            <p>{value.proposed_solution || "טרם הוזן פתרון מוצע."}</p>
+            {responses.length ? (
+              <ol>
+                {responses.map((row, index) => (
+                  <li key={index}>
+                    <strong>מענה לחסם {index + 1}</strong>
+                    <p>{row.solution || "טרם שויך פתרון לחסם זה."}</p>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="muted">לא דווחו חסמים הדורשים פתרון.</p>
+            )}
+            {value.legacy_proposed_solution ||
+            (!value.blocker_responses &&
+              responses.length !== 1 &&
+              value.proposed_solution) ? (
+              <div className="office-legacy-note">
+                <strong>נוסח קודם לשיוך</strong>
+                <p>
+                  {value.legacy_proposed_solution || value.proposed_solution}
+                </p>
+              </div>
+            ) : null}
           </section>
           <section className="office-manager-notes">
             <div className="office-manager-heading">
@@ -84,7 +121,7 @@ export default function OfficeStatusCard({
                   disabled={readOnly}
                   onClick={() => setEditing("manager")}
                 >
-                  עריכה
+                  עריכת הערות מנהל
                 </button>
               )}
             </div>

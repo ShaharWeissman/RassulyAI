@@ -2,7 +2,12 @@ import { useState } from "react";
 import type { Project, ProjectCost, OfficeProjectStatus } from "../../types";
 import { Badge, Modal } from "../ui";
 import OfficeStatusForm from "./OfficeStatusForm";
-import { officeFinancials, statusDate } from "../../utils/officeStatus";
+import {
+  officeFinancials,
+  statusDate,
+  defaultScheduleNotes,
+  defaultBudgetNotes,
+} from "../../utils/officeStatus";
 import { costMoney, projectCostTotals } from "../../utils/projectCostTotals";
 export default function OfficeGeneralStatus({
   project,
@@ -32,14 +37,14 @@ export default function OfficeGeneralStatus({
           <Badge>{value.condition}</Badge>
         </div>
         <button disabled={readOnly} onClick={() => setEditing(true)}>
-          עריכה
+          עריכת סטטוס כללי
         </button>
       </header>
       <dl className="office-general-grid">
         <div>
           <dt>סטטוס כללי</dt>
           <dd>{value.short_status || "טרם נבחר"}</dd>
-          <small>מתוך רשימת הסטטוסים</small>
+          <small>מילוי עצמאי · תמונת מצב תמציתית</small>
         </div>
         <div>
           <dt>לו״ז לגמר השלב</dt>
@@ -48,7 +53,10 @@ export default function OfficeGeneralStatus({
         </div>
         <div>
           <dt>הערות ללו״ז לגמר השלב</dt>
-          <dd>{value.schedule_notes || "לא הוזנו הערות"}</dd>
+          <dd>
+            {value.schedule_notes ||
+              (!value.status_version ? defaultScheduleNotes : "לא הוזנו הערות")}
+          </dd>
           <small>מילוי עצמאי</small>
         </div>
         <div>
@@ -63,7 +71,10 @@ export default function OfficeGeneralStatus({
         </div>
         <div>
           <dt>הערות להיקף הכספי</dt>
-          <dd>{value.budget_notes || "לא הוזנו הערות"}</dd>
+          <dd>
+            {value.budget_notes ||
+              (!value.status_version ? defaultBudgetNotes : "לא הוזנו הערות")}
+          </dd>
           <small>מילוי עצמאי</small>
         </div>
         <div>
@@ -74,15 +85,22 @@ export default function OfficeGeneralStatus({
               : "לא רלוונטי לשלב זה"}
           </dd>
           <small>
-            {financial.execution
-              ? financial.cumulative === null
-                ? "נדרש חשבון קבלן מצטבר נטו"
-                : "היקף פחות חשבון מצטבר " +
-                  (financial.invoice?.number || financial.invoice?.filename) +
-                  " · " +
-                  costMoney(financial.cumulative)
-              : "מחושב בפרויקטים בביצוע"}
+            {financial.execution && value.remaining_mode === "manual"
+              ? "מילוי עצמאי"
+              : financial.execution
+                ? financial.cumulative === null
+                  ? "נדרש חשבון קבלן מצטבר נטו"
+                  : "היקף פחות חשבון מצטבר " +
+                    (financial.invoice?.number || financial.invoice?.filename) +
+                    " · " +
+                    costMoney(financial.cumulative)
+                : "מחושב בפרויקטים בביצוע"}
           </small>
+        </div>
+        <div>
+          <dt>הגורם הנדרש לעדכון</dt>
+          <dd>{value.update_owner || "לא נדרש"}</dd>
+          <small>בחירה / מילוי</small>
         </div>
         <div>
           <dt>בדיקה ועדכון אחרון</dt>

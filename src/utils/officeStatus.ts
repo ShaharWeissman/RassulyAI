@@ -41,7 +41,26 @@ export const statusDate = (date: string) =>
       )
     : "טרם נקבע";
 export const statusBlockers = (status: OfficeProjectStatus) =>
-  status.blockers ?? (status.major_issues ? [status.major_issues] : []);
+  status.blocker_responses?.map((row) => row.problem) ??
+  status.blockers ??
+  (status.major_issues ? [status.major_issues] : []);
+export const statusResponses = (status: OfficeProjectStatus) =>
+  status.blocker_responses ??
+  statusBlockers(status).map((problem) => ({
+    problem,
+    solution:
+      statusBlockers(status).length === 1
+        ? (status.proposed_solution ?? "")
+        : "",
+  }));
+export const statusSolutions = (status: OfficeProjectStatus) =>
+  status.blocker_responses
+    ? status.blocker_responses
+        .map((row, index) => `${index + 1}. ${row.solution}`)
+        .join("\n\n")
+    : (status.proposed_solution ?? "");
+export const defaultScheduleNotes = "משיכה מעלויות פרויקט";
+export const defaultBudgetNotes = "נמשך מהיקף כספי פחות חשבון קבלן מצטבר";
 
 export function officeFinancials(
   project: Project,
@@ -70,7 +89,10 @@ export function officeFinancials(
   const uploaded = source ? status.financial_inputs?.[source] : undefined;
   let scope: number | null = null;
   let origin = "טרם נבחר מקור להיקף הכספי";
-  if (!source) {
+  if (status.budget_mode === "manual") {
+    scope = status.budget;
+    origin = "מילוי עצמאי · נטו עלויות הקמה";
+  } else if (!source) {
     scope = status.budget;
     origin = "נתון קיים מהסטטוס הקודם · יש לבחור מקור";
   } else if (source === "אחר") {
@@ -110,12 +132,33 @@ export function officeFinancials(
     cumulative,
     invoice: latest,
     execution,
-    remaining:
-      execution && scope !== null && cumulative !== null
-        ? scope - cumulative
-        : null,
+    remaining: !execution
+      ? null
+      : status.remaining_mode === "manual"
+        ? (status.remaining_amount ?? null)
+        : scope !== null && cumulative !== null
+          ? scope - cumulative
+          : null,
     unpriced:
+      status.budget_mode !== "manual" &&
       source === "טבלת עלויות" &&
       (project.variance_items ?? []).some((row) => row.amount === null),
   };
 }
+
+export const officeStatusHeaders = [
+  "מסד",
+  "פרויקט",
+  "סטטוס כללי",
+  "לו״ז לגמר השלב",
+  "הערות ללו״ז לגמר השלב",
+  "היקף כספי (נטו עלויות הקמה)",
+  "מקור ההיקף הכספי",
+  "הערות להיקף הכספי",
+  "יתרה לביצוע",
+  "סטטוס מפורט",
+  "הגורם הנדרש לעדכון",
+  "בעיה / חסם (עד 2, בתמצית)",
+  "פתרון מוצע",
+  "תאריך בדיקה ועדכון אחרון",
+] as const;

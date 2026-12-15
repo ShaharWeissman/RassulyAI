@@ -140,6 +140,12 @@ export interface ProjectStatusUpdate {
   worker_id: string;
 }
 export interface OfficeProjectStatus {
+  status_version?: 2;
+  budget_mode?: "manual" | "source";
+  remaining_mode?: "automatic" | "manual";
+  remaining_amount?: number | null;
+  blocker_responses?: { problem: string; solution: string }[];
+  legacy_proposed_solution?: string;
   schedule_notes?: string;
   budget_source?: FinancialScopeSource;
   financial_inputs?: Partial<
