@@ -1,4 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import ExecutiveProjectWorkspace from "../components/ExecutiveWorkspace";
+import { useExecutivePreference } from "../hooks/useExecutivePreference";
+import { useEffect, useRef, useState } from "react";
 import type {
   ExecutiveRow,
   ExecutiveWorkspace,
@@ -18,13 +20,9 @@ import {
   addExecutiveComment,
 } from "../data/executiveOffice";
 import { costMoney } from "../utils/projectCostTotals";
-import {
-  statusDate,
-  statusResponses,
-  statusSolutions,
-} from "../utils/officeStatus";
 import FileSkillAction from "../components/ui/FileSkillAction";
 import "../styles/executive-office.css";
+import "../styles/executive-workspace.css";
 const textDate = (value: string) =>
   value
     ? new Intl.DateTimeFormat("he-IL", {
@@ -33,8 +31,6 @@ const textDate = (value: string) =>
         timeZone: "Asia/Jerusalem",
       }).format(new Date(value))
     : "טרם סונכרן";
-const reportDate = (row: ExecutiveRow) =>
-  row.status.report_updated_at ?? row.status.updated_at;
 type Quick =
   | ""
   | "active"
@@ -88,14 +84,21 @@ export default function ExecutiveOfficeStatus() {
   const [loading, setLoading] = useState(true),
     [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
-  const [filters, setFilters] = useState<ExecutiveFilters>({
-    ...emptyExecutiveFilters,
-  });
-  const [quick, setQuick] = useState<Quick>("");
-  const [groupState, setGroupState] = useState<Record<string, boolean>>({});
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [compact, setCompact] = useState(true);
-  const [sort, setSort] = useState<{ key: ExecutiveSort; asc: boolean }>({
+  const [filters, setFilters] = useExecutivePreference<ExecutiveFilters>(
+    "filters",
+    {
+      ...emptyExecutiveFilters,
+    },
+  );
+  const [quick, setQuick] = useExecutivePreference<Quick>("quick", "");
+  const [groupState, setGroupState] = useExecutivePreference<
+    Record<string, boolean>
+  >("groups", {});
+  const [compact, setCompact] = useExecutivePreference("compact", true);
+  const [sort, setSort] = useExecutivePreference<{
+    key: ExecutiveSort;
+    asc: boolean;
+  }>("sort", {
     key: "name",
     asc: true,
   });
@@ -107,7 +110,18 @@ export default function ExecutiveOfficeStatus() {
     Record<string, { error: boolean; text: string }>
   >({});
   const savingIds = useRef(new Set<string>());
-  const inputs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.code === "KeyK") {
+        event.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -259,10 +273,6 @@ export default function ExecutiveOfficeStatus() {
         " פרויקטים ייחודיים. לחיצה מציגה פרויקטים עם הערות.",
     },
   ];
-  const openComment = (row: ExecutiveRow) => {
-    setExpanded((current) => ({ ...current, [row.key]: true }));
-    requestAnimationFrame(() => inputs.current[row.key]?.focus());
-  };
   const save = async (row: ExecutiveRow) => {
     const draft = drafts[row.project.id];
     if (!draft?.text.trim() || savingIds.current.has(row.project.id)) return;
@@ -324,17 +334,6 @@ export default function ExecutiveOfficeStatus() {
       setSaving((state) => ({ ...state, [row.project.id]: false }));
     }
   };
-  const headers: { key: ExecutiveSort; label: string }[] = [
-    { key: "name", label: "פרויקט / מזמין" },
-    { key: "status", label: "סטטוס כללי" },
-    { key: "due", label: "יעד לגמר השלב" },
-    { key: "scope", label: "היקף כספי נטו" },
-    { key: "remaining", label: "יתרה לביצוע" },
-    { key: "detail", label: "סטטוס מפורט" },
-    { key: "blockers", label: "חסמים" },
-    { key: "updated", label: "עדכון אחרון" },
-    { key: "notes", label: "התייחסות מנהל" },
-  ];
   return (
     <div
       className={"executive-office " + (compact ? "is-compact" : "is-expanded")}
@@ -406,6 +405,7 @@ export default function ExecutiveOfficeStatus() {
         <label className="executive-search">
           חיפוש בכל הדיווחים
           <input
+            ref={search}
             type="search"
             value={filters.query}
             onChange={(event) => change("query", event.target.value)}
@@ -571,463 +571,38 @@ export default function ExecutiveOfficeStatus() {
           קיימת התייחסות שטרם נשמרה. היא תישמר בטופס גם בעת קיפול וסינון.
         </p>
       )}
-      <div className="executive-list" aria-busy={loading}>
-        {!loading && !groups.length && !loadError && (
-          <p className="panel padded">
-            אין פרויקטים התואמים לסינון.{" "}
-            <button
-              onClick={() => {
-                setFilters({ ...emptyExecutiveFilters });
-                setQuick("");
-              }}
-            >
-              איפוס
-            </button>
-          </p>
-        )}
-        {groups.map((group) => {
-          const open = groupState[groupKey(group.owner.id)] ?? !!filtering,
-            summary = executiveStats(group.rows);
-          const groupMoney = [...summary.financial],
-            last = group.rows.map(reportDate).filter(Boolean).sort().at(-1);
-          return (
-            <section className="executive-manager-group" key={group.owner.id}>
-              <button
-                className="executive-manager-heading"
-                aria-expanded={open}
-                aria-controls={"executive-manager-" + group.owner.id}
-                onClick={() =>
-                  setGroupState((state) => ({
-                    ...state,
-                    [groupKey(group.owner.id)]: !open,
-                  }))
-                }
-              >
-                <span aria-hidden="true">{open ? "⌄" : "‹"}</span>
-                <strong>{group.owner.name}</strong>
-                <span>
-                  {group.rows.length} פרויקטים · {summary.active} פעילים
-                </span>
-                <span
-                  title={groupMoney
-                    .map(
-                      ([basis, value]) =>
-                        basis + ": " + costMoney(value.amount),
-                    )
-                    .join("\n")}
-                >
-                  {groupMoney.length === 1
-                    ? costMoney(groupMoney[0][1].amount)
-                    : groupMoney.length
-                      ? groupMoney.length + " בסיסי חישוב"
-                      : "היקף לא הוזן"}
-                </span>
-                <span className={summary.blocked ? "has-blocker" : ""}>
-                  {summary.blocked
-                    ? "● " + summary.blocked + " עם חסם"
-                    : "ללא חסם מדווח"}
-                </span>
-                <span>{summary.notes} הערות מנהל</span>
-                <span className={summary.stale ? "is-stale" : ""}>
-                  {summary.stale} טרם עודכנו
-                </span>
-                <small>עודכן {last ? statusDate(last) : "—"}</small>
-              </button>
-              {open && (
-                <div
-                  id={"executive-manager-" + group.owner.id}
-                  className="executive-table-wrap"
-                >
-                  <table className="executive-table">
-                    <colgroup>
-                      <col className="col-toggle" />
-                      <col className="col-project" />
-                      <col className="col-status" />
-                      <col className="col-date" />
-                      <col className="col-money" />
-                      <col className="col-money" />
-                      <col className="col-detail" />
-                      <col className="col-blockers" />
-                      <col className="col-date" />
-                      <col className="col-comments" />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th aria-label="הרחבה" />
-                        {headers.map((header) => (
-                          <th
-                            key={header.key}
-                            aria-sort={
-                              sort.key === header.key
-                                ? sort.asc
-                                  ? "ascending"
-                                  : "descending"
-                                : "none"
-                            }
-                          >
-                            <button
-                              onClick={() =>
-                                setSort((current) => ({
-                                  key: header.key,
-                                  asc:
-                                    current.key === header.key
-                                      ? !current.asc
-                                      : true,
-                                }))
-                              }
-                            >
-                              {header.label}
-                              {sort.key === header.key
-                                ? sort.asc
-                                  ? " ↑"
-                                  : " ↓"
-                                : ""}
-                            </button>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {group.rows.map((row) => {
-                        const opened = !!expanded[row.key],
-                          lastNote = [...row.notes]
-                            .reverse()
-                            .sort((a, b) =>
-                              b.created_at.localeCompare(a.created_at),
-                            )
-                            .at(0),
-                          draft = drafts[row.project.id],
-                          notice = messages[row.project.id];
-                        return (
-                          <Fragment key={row.key}>
-                            <tr
-                              className={
-                                "executive-project-row " +
-                                (opened ? "is-open" : "")
-                              }
-                              onClick={() =>
-                                setExpanded((state) => ({
-                                  ...state,
-                                  [row.key]: !opened,
-                                }))
-                              }
-                            >
-                              <td>
-                                <button
-                                  aria-label={
-                                    (opened ? "קיפול " : "הרחבת ") +
-                                    row.project.name
-                                  }
-                                  aria-expanded={opened}
-                                  aria-controls={"executive-project-" + row.key}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setExpanded((state) => ({
-                                      ...state,
-                                      [row.key]: !opened,
-                                    }));
-                                  }}
-                                >
-                                  {opened ? "−" : "+"}
-                                </button>
-                              </td>
-                              <th scope="row">
-                                <button
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setExpanded((state) => ({
-                                      ...state,
-                                      [row.key]: !opened,
-                                    }));
-                                  }}
-                                >
-                                  {row.project.name}
-                                </button>
-                                <small>
-                                  {row.project.client || "מזמין לא צוין"}
-                                </small>
-                                {row.project.status !== "פעיל" && (
-                                  <span className="executive-inactive">
-                                    {row.project.status}
-                                  </span>
-                                )}
-                              </th>
-                              <td>
-                                <span className="executive-status-tag">
-                                  {row.status.short_status || "לא הוזן"}
-                                </span>
-                                <small>{row.project.current_stage}</small>
-                              </td>
-                              <td className={row.overdue ? "is-stale" : ""}>
-                                {statusDate(row.status.stage_due_date)}
-                                {row.overdue && <small>היעד חלף</small>}
-                              </td>
-                              <td>{costMoney(row.scope)}</td>
-                              <td>{costMoney(row.remaining)}</td>
-                              <td>
-                                <div className="executive-clamp">
-                                  {row.status.detailed_status ||
-                                    "טרם הוזן דיווח"}
-                                </div>
-                              </td>
-                              <td>
-                                {row.blockers.length ? (
-                                  <div className="executive-clamp has-blocker">
-                                    ● {row.blockers.join(" · ")}
-                                  </div>
-                                ) : (
-                                  <span className="muted">—</span>
-                                )}
-                              </td>
-                              <td className={row.stale ? "is-stale" : ""}>
-                                {reportDate(row)
-                                  ? statusDate(reportDate(row))
-                                  : "לא עודכן"}
-                              </td>
-                              <td>
-                                <button
-                                  className="executive-comment-shortcut"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openComment(row);
-                                  }}
-                                >
-                                  {lastNote ? (
-                                    <>
-                                      <span>💬 {row.notes.length}</span>
-                                      <span className="executive-clamp">
-                                        {lastNote.text}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    "＋ הוסף התייחסות"
-                                  )}
-                                </button>
-                              </td>
-                            </tr>
-                            {opened && (
-                              <tr className="executive-expanded-row">
-                                <td colSpan={10}>
-                                  <div
-                                    className="executive-project-detail"
-                                    id={"executive-project-" + row.key}
-                                  >
-                                    <section>
-                                      <h3>מידע כללי וכספי</h3>
-                                      <dl>
-                                        {[
-                                          ["פרויקט", row.project.name],
-                                          ["מזמין", row.project.client],
-                                          ["מנהל פרויקט", row.owner.name],
-                                          [
-                                            "סטטוס כללי",
-                                            row.status.short_status,
-                                          ],
-                                          ["שלב", row.project.current_stage],
-                                          [
-                                            "לו״ז לגמר השלב",
-                                            statusDate(
-                                              row.status.stage_due_date,
-                                            ),
-                                          ],
-                                          [
-                                            "הערות ללו״ז",
-                                            row.status.schedule_notes,
-                                          ],
-                                          [
-                                            "היקף כספי נטו",
-                                            costMoney(row.scope),
-                                          ],
-                                          [
-                                            "מקור ההיקף",
-                                            row.status.budget_source,
-                                          ],
-                                          ["בסיס הסכום", row.basis],
-                                          [
-                                            "הערות כספיות",
-                                            row.status.budget_notes,
-                                          ],
-                                          [
-                                            "יתרה לביצוע",
-                                            costMoney(row.remaining),
-                                          ],
-                                          [
-                                            "הגורם הנדרש לעדכן",
-                                            row.status.update_owner,
-                                          ],
-                                        ].map(([label, value]) => (
-                                          <div key={label}>
-                                            <dt>{label}</dt>
-                                            <dd>{value || "לא הוזן"}</dd>
-                                          </div>
-                                        ))}
-                                      </dl>
-                                      {row.status.source.workbook && (
-                                        <p className="muted">
-                                          מקור: {row.status.source.workbook} ·{" "}
-                                          {row.status.source.sheet} · שורה{" "}
-                                          {row.status.source.row}
-                                        </p>
-                                      )}
-                                    </section>
-                                    <section>
-                                      <h3>דיווח מנהל הפרויקט</h3>
-                                      <p className="executive-full-text">
-                                        {row.status.detailed_status ||
-                                          "טרם הוזן דיווח"}
-                                      </p>
-                                      {statusResponses(row.status).map(
-                                        (response, index) => (
-                                          <div
-                                            className="executive-blocker-detail"
-                                            key={index}
-                                          >
-                                            <strong>חסם {index + 1}</strong>
-                                            <p>{response.problem}</p>
-                                            <strong>פתרון מוצע</strong>
-                                            <p>
-                                              {response.solution ||
-                                                "טרם שויך פתרון"}
-                                            </p>
-                                          </div>
-                                        ),
-                                      )}
-                                      {!row.status.blocker_responses &&
-                                        statusResponses(row.status).length !==
-                                          1 &&
-                                        row.status.proposed_solution && (
-                                          <p className="executive-full-text">
-                                            פתרון קודם:{" "}
-                                            {statusSolutions(row.status)}
-                                          </p>
-                                        )}
-                                      {row.status.manager_issue && (
-                                        <p className="executive-full-text">
-                                          נושא קודם לטיפול מנהל:{" "}
-                                          {row.status.manager_issue}
-                                        </p>
-                                      )}
-                                      {row.status.legacy_proposed_solution && (
-                                        <p className="executive-full-text">
-                                          נוסח קודם:{" "}
-                                          {row.status.legacy_proposed_solution}
-                                        </p>
-                                      )}
-                                      <small className="muted">
-                                        בדיקה ועדכון הדיווח האחרון:{" "}
-                                        {reportDate(row)
-                                          ? statusDate(reportDate(row))
-                                          : "לא עודכן"}
-                                      </small>
-                                    </section>
-                                    <section className="executive-comments">
-                                      <h3>התייחסות מנכ״ל</h3>
-                                      <ol>
-                                        {[...row.notes]
-                                          .sort((a, b) =>
-                                            b.created_at.localeCompare(
-                                              a.created_at,
-                                            ),
-                                          )
-                                          .map((comment) => (
-                                            <li key={comment.id}>
-                                              <header>
-                                                <strong>
-                                                  {comment.author_name ||
-                                                    "כותב לא תועד"}
-                                                </strong>
-                                                <time>
-                                                  {comment.created_at
-                                                    ? comment.created_at.includes(
-                                                        "T",
-                                                      )
-                                                      ? textDate(
-                                                          comment.created_at,
-                                                        )
-                                                      : statusDate(
-                                                          comment.created_at,
-                                                        )
-                                                    : "מועד לא תועד"}
-                                                </time>
-                                              </header>
-                                              <p>{comment.text}</p>
-                                            </li>
-                                          ))}
-                                      </ol>
-                                      {!row.notes.length && (
-                                        <p className="muted">
-                                          טרם נכתבו התייחסויות.
-                                        </p>
-                                      )}
-                                      <form
-                                        onSubmit={(event) => {
-                                          event.preventDefault();
-                                          void save(row);
-                                        }}
-                                      >
-                                        <label>
-                                          התייחסות חדשה
-                                          <textarea
-                                            ref={(node) => {
-                                              inputs.current[row.key] = node;
-                                            }}
-                                            value={draft?.text ?? ""}
-                                            maxLength={6000}
-                                            rows={4}
-                                            disabled={!!saving[row.project.id]}
-                                            onChange={(event) =>
-                                              setDrafts((state) => ({
-                                                ...state,
-                                                [row.project.id]: {
-                                                  id: crypto.randomUUID(),
-                                                  text: event.target.value,
-                                                },
-                                              }))
-                                            }
-                                          />
-                                        </label>
-                                        <button
-                                          className="primary"
-                                          disabled={
-                                            !draft?.text.trim() ||
-                                            !!saving[row.project.id]
-                                          }
-                                        >
-                                          {saving[row.project.id]
-                                            ? "שומר…"
-                                            : "שמירת התייחסות"}
-                                        </button>
-                                        {notice?.text && (
-                                          <p
-                                            role={
-                                              notice.error ? "alert" : "status"
-                                            }
-                                            className={
-                                              notice.error
-                                                ? "error"
-                                                : "executive-saved"
-                                            }
-                                          >
-                                            {notice.text}
-                                          </p>
-                                        )}
-                                      </form>
-                                    </section>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-                          </Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      {!loading && !groups.length && !loadError && (
+        <p className="panel padded">אין פרויקטים התואמים לסינון.</p>
+      )}
+      <ExecutiveProjectWorkspace
+        groups={groups}
+        isOpen={(id) => groupState[groupKey(id)] ?? !!filtering}
+        toggleGroup={(id) =>
+          setGroupState((state) => ({
+            ...state,
+            [groupKey(id)]: !(state[groupKey(id)] ?? !!filtering),
+          }))
+        }
+        compact={compact}
+        sort={sort}
+        onSort={(key) =>
+          setSort((current) => ({
+            key,
+            asc: current.key === key ? !current.asc : true,
+          }))
+        }
+        drafts={drafts}
+        onDraft={(id, text) =>
+          setDrafts((state) => ({
+            ...state,
+            [id]: { id: crypto.randomUUID(), text },
+          }))
+        }
+        saving={saving}
+        messages={messages}
+        onSave={save}
+        loading={loading}
+      />
       {!loading && allStats.managers === 0 && !loadError && (
         <p className="muted">אין סביבות עבודה עם פרויקטים משויכים.</p>
       )}
