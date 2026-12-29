@@ -27,6 +27,7 @@ async function readBoard(): Promise<Board> {
 export default function OrganizationTasks({ admin }: { admin: boolean }) {
   const [board, setBoard] = useState<Board>();
   const [owner, setOwner] = useState("");
+  const [choosing, setChoosing] = useState(false);
   const [editor, setEditor] = useState<Task | "new">();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,6 +78,9 @@ export default function OrganizationTasks({ admin }: { admin: boolean }) {
   );
   const workerName = (id: string) =>
     board?.workers.find((worker) => worker.id === id)?.name ?? id;
+  const editable = tasks.filter(
+    (t) => t.kind === (admin ? "manager" : "personal"),
+  );
   const editing = editor && editor !== "new" ? editor : undefined;
   return (
     <div className="organization-tasks">
@@ -93,18 +97,42 @@ export default function OrganizationTasks({ admin }: { admin: boolean }) {
           </p>
         </div>
         {board && (
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              setError("");
-              setEditor("new");
-            }}
-          >
-            {admin ? "הקצאת משימת מנהל" : "הוספת משימה אישית"}
-          </button>
+          <div className="inline-actions">
+            <button
+              disabled={busy || !editable.length}
+              onClick={() => setChoosing(true)}
+            >
+              עריכה
+            </button>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setEditor("new");
+              }}
+            >
+              {admin ? "הקצאת משימת מנהל" : "הוספת משימה אישית"}
+            </button>
+          </div>
         )}
       </div>
+      {choosing && (
+        <Modal title="בחירת משימה לעריכה" onClose={() => setChoosing(false)}>
+          {editable.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => {
+                setChoosing(false);
+                setError("");
+                setEditor(t);
+              }}
+            >
+              {t.title} · {workerName(t.worker_id)}
+            </button>
+          ))}
+        </Modal>
+      )}
       {error && (
         <p className="notice" role="alert">
           {error}{" "}

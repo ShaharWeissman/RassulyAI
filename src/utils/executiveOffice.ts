@@ -113,7 +113,7 @@ export function executiveRows(
           costs,
           scope: financial.scope,
           remaining: financial.remaining,
-          basis: status.budget_source || "מקור לא צוין",
+          basis: financial.source || "מקור לא צוין",
           blockers: statusBlockers(status).filter(Boolean),
           notes: managerComments(status),
           stale,

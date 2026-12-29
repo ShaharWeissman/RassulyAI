@@ -169,7 +169,7 @@ export function projectsWorkbook(data: AppData): Uint8Array {
       date(s.stage_due_date),
       cell(s.schedule_notes || (!s.status_version ? defaultScheduleNotes : "")),
       money(financial.scope),
-      cell(s.budget_source ?? "טרם נבחר"),
+      cell(financial.source ?? "טרם נבחר"),
       cell(s.budget_notes || (!s.status_version ? defaultBudgetNotes : "")),
       money(financial.remaining),
       cell(s.detailed_status),

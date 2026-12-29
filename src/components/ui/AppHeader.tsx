@@ -6,6 +6,7 @@ import TwoLevelNavigation from "./TwoLevelNavigation";
 import type { ProjectDestination } from "../../data/navigation";
 
 export default function AppHeader({
+  onDirectory,
   worker,
   page,
   module,
@@ -14,6 +15,7 @@ export default function AppHeader({
   onNavigate,
   onLogout,
 }: {
+  onDirectory: () => void;
   worker: Worker;
   page: string;
   module: string;
@@ -49,6 +51,7 @@ export default function AppHeader({
         </span>
       </div>
       <TwoLevelNavigation
+        onDirectory={onDirectory}
         admin={admin}
         page={page}
         module={module}

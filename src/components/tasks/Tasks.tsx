@@ -31,7 +31,16 @@ export default function Tasks({
   managerTasks: string;
   onManagerTasksSave?: (value: string) => void;
 }) {
+  const [choosing, setChoosing] = useState(false);
+  const [task, setTask] = useState<RequirementTask>();
+  const editable = tasks.filter((t) =>
+    isAdmin ? t.origin === "manager" : t.origin !== "manager",
+  );
   const [adding, setAdding] = useState(false);
+  function closeTask() {
+    setAdding(false);
+    setTask(undefined);
+  }
   const [editing, setEditing] = useState(false);
   const [managerDraft, setManagerDraft] = useState(managerTasks);
   const taskSections = [
@@ -94,6 +103,12 @@ export default function Tasks({
             <p className="muted">אחריות, תאריכי יעד ומעקב ביצוע</p>
           </div>
           <div className="inline-actions">
+            <button
+              disabled={readOnly || !editable.length}
+              onClick={() => setChoosing(true)}
+            >
+              עריכה
+            </button>
             <button
               className="primary"
               disabled={readOnly}
@@ -163,10 +178,32 @@ export default function Tasks({
           </section>
         ))}
       </section>
+      {choosing && (
+        <Modal title="בחירת משימה לעריכה" onClose={() => setChoosing(false)}>
+          {editable.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => {
+                setTask(t);
+                setChoosing(false);
+                setAdding(true);
+              }}
+            >
+              {t.title} · {t.due_date}
+            </button>
+          ))}
+        </Modal>
+      )}
       {adding && (
         <Modal
-          title={isAdmin ? "משימת מנהל חדשה" : "משימה אישית חדשה"}
-          onClose={() => setAdding(false)}
+          title={
+            task
+              ? "עריכת משימה"
+              : isAdmin
+                ? "משימת מנהל חדשה"
+                : "משימה אישית חדשה"
+          }
+          onClose={closeTask}
         >
           <form
             className="form-grid"
@@ -174,42 +211,51 @@ export default function Tasks({
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               onSave({
-                id: crypto.randomUUID(),
+                ...task,
+                id: task?.id ?? crypto.randomUUID(),
                 project_id: projectId,
                 title: String(f.get("title")),
-                assignee,
-                origin: isAdmin ? "manager" : "personal",
+                assignee: task?.assignee ?? assignee,
+                origin: task ? task.origin : isAdmin ? "manager" : "personal",
                 priority: f.get("priority") as RequirementTask["priority"],
                 due_date: String(f.get("due")),
                 status: f.get("status") as TaskStatus,
                 note: String(f.get("note")),
               });
-              setAdding(false);
+              closeTask();
             }}
           >
             <Field label="משימה" className="full">
-              <input required name="title" />
+              <input required name="title" defaultValue={task?.title} />
             </Field>
             <Field label="אחראי">
-              <input value={assignee} readOnly />
+              <input value={task?.assignee ?? assignee} readOnly />
             </Field>
             <Field label="עדיפות">
-              <select name="priority">
+              <select name="priority" defaultValue={task?.priority}>
                 <Options values={["רגילה", "גבוהה", "נמוכה"]} />
               </select>
             </Field>
             <Field label="תאריך יעד">
-              <input required name="due" type="date" />
+              <input
+                required
+                name="due"
+                defaultValue={task?.due_date}
+                type="date"
+              />
             </Field>
             <Field label="סטטוס">
-              <select name="status">{statusOptions}</select>
+              <select name="status" defaultValue={task?.status}>
+                {task?.status === "באיחור" && <option>באיחור</option>}
+                {statusOptions}
+              </select>
             </Field>
             <Field label="הערה" className="full">
-              <input name="note" />
+              <input name="note" defaultValue={task?.note} />
             </Field>
             <div className="form-actions full">
               <button className="primary">שמירת משימה</button>
-              <button type="button" onClick={() => setAdding(false)}>
+              <button type="button" onClick={closeTask}>
                 ביטול
               </button>
             </div>
