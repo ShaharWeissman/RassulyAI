@@ -5,7 +5,6 @@ import OfficeStatusForm from "./OfficeStatusForm";
 import {
   officeFinancials,
   statusDate,
-  defaultScheduleNotes,
   defaultBudgetNotes,
 } from "../../utils/officeStatus";
 import { costMoney, projectCostTotals } from "../../utils/projectCostTotals";
@@ -53,10 +52,7 @@ export default function OfficeGeneralStatus({
         </div>
         <div>
           <dt>הערות ללו״ז לגמר השלב</dt>
-          <dd>
-            {value.schedule_notes ||
-              (!value.status_version ? defaultScheduleNotes : "לא הוזנו הערות")}
-          </dd>
+          <dd>{value.schedule_notes || "לא הוזנו הערות"}</dd>
           <small>מילוי עצמאי</small>
         </div>
         <div>
@@ -66,8 +62,10 @@ export default function OfficeGeneralStatus({
         </div>
         <div>
           <dt>מקור ההיקף הכספי</dt>
-          <dd>{value.budget_source || "טרם נבחר"}</dd>
-          <small>בחירה מרשימה</small>
+          <dd>{financial.source ?? "טרם נבחר"}</dd>
+          <small>
+            {financial.linked ? "מתעדכן מעלויות הפרויקט" : "בחירה מרשימה"}
+          </small>
         </div>
         <div>
           <dt>הערות להיקף הכספי</dt>

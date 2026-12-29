@@ -5,7 +5,15 @@ import portfolio from "./portfolioData.json";
 // Only the main portfolio sheet from each supplied workbook is imported.
 export const mockData: AppData = {
   workers: demoWorkers,
-  projects: portfolio.projects as Project[],
+  projects: (portfolio.projects as Project[]).map((project): Project =>
+    import.meta.env.VITE_ISOLATED_PREVIEW && project.id === "shahar-9" ? {
+      ...project,
+      variance_items: [
+        {id:"demo-1",code:"01",chapter:"בינוי",description:"הוספת מחיצה",amount:3200,approval:"אושר",note:"הדגמה"},
+        {id:"demo-2",code:"02",chapter:"חשמל",description:"הפחתת נקודות תאורה",amount:-450,approval:"ממתין לאישור",note:"הדגמה"},
+      ],
+    } : project
+  ),
   project_assignments: portfolio.assignments,
   office_project_status: portfolio.statuses as OfficeProjectStatus[],
   project_status_updates: [],

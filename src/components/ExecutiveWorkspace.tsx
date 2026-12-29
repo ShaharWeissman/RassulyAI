@@ -493,7 +493,7 @@ export default function ExecutiveWorkspace(props: Props) {
                     ["יתרה לביצוע", costMoney(selected.remaining), ""],
                     [
                       "מקור ההיקף הכספי",
-                      selected.status.budget_source || "לא צוין",
+                      selected.basis,
                       "",
                     ],
                   ].map(([label, value, note]) => (

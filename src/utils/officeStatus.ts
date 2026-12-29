@@ -59,7 +59,7 @@ export const statusSolutions = (status: OfficeProjectStatus) =>
         .map((row, index) => `${index + 1}. ${row.solution}`)
         .join("\n\n")
     : (status.proposed_solution ?? "");
-export const defaultScheduleNotes = "משיכה מעלויות פרויקט";
+export const defaultScheduleNotes = "";
 export const defaultBudgetNotes = "נמשך מהיקף כספי פחות חשבון קבלן מצטבר";
 
 export function officeFinancials(
@@ -67,7 +67,14 @@ export function officeFinancials(
   costs: ProjectCost[],
   status: OfficeProjectStatus,
 ) {
-  const source = status.budget_source;
+  const auto =
+    !status.budget_source &&
+    status.budget_mode !== "manual" &&
+    !!project.cost_workbook &&
+    costs.some(
+      (row) => row.project_id === project.id && row.data_source === "import",
+    );
+  const source = auto ? "טבלת עלויות" : status.budget_source;
   const rows = costs.filter(
     (c) =>
       c.project_id === project.id &&
@@ -87,6 +94,7 @@ export function officeFinancials(
       ? project.variance_items.reduce((sum, row) => sum + (row.amount ?? 0), 0)
       : (project.cost_workbook?.variance_total ?? null);
   const uploaded = source ? status.financial_inputs?.[source] : undefined;
+  const linked = source === "טבלת עלויות" && status.budget_mode !== "manual";
   let scope: number | null = null;
   let origin = "טרם נבחר מקור להיקף הכספי";
   if (status.budget_mode === "manual") {
@@ -99,8 +107,19 @@ export function officeFinancials(
     scope = status.budget;
     origin = "הקלדה ידנית";
   } else if (source === "טבלת עלויות") {
-    scope = contract !== null && change !== null ? contract + change : null;
-    origin = "עלויות פרויקט · חוזה + פלוס מינוס, ללא תכנון, יועצים ומע״מ";
+    scope =
+      contract !== null && change !== null
+        ? contract + change
+        : auto
+          ? status.budget
+          : null;
+    origin =
+      contract === null || change === null
+        ? auto
+          ? "נתון קודם · חסרים נתוני עלויות"
+          : "חסרים נתוני חוזה או פלוס מינוס"
+        : (project.cost_workbook?.filename ?? "עלויות פרויקט") +
+          " · חוזה + פלוס מינוס, ללא תכנון, יועצים ומע״מ";
   } else if (uploaded) {
     scope = uploaded.amount;
     origin = uploaded.filename;
@@ -127,6 +146,8 @@ export function officeFinancials(
   const execution =
     project.project_type === "ביצוע" || status.short_status.startsWith("ביצוע");
   return {
+    source: auto && (contract === null || change === null) ? undefined : source,
+    linked: linked && (!auto || (contract !== null && change !== null)),
     scope,
     origin,
     cumulative,

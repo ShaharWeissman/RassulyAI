@@ -80,7 +80,7 @@ export default function OfficeStatusTable({
                 </td>
                 <td>{costMoney(financial.scope)}</td>
                 <td>
-                  {status.budget_source || "טרם נבחר"}
+                  {financial.source ?? "טרם נבחר"}
                   <small className="office-source-caption">
                     {financial.origin}
                   </small>

@@ -119,7 +119,7 @@ export default function Login({
           <p className="demo-note">
             {cloudEnabled
               ? "כניסה מאובטחת · הנתונים נשמרים בשרת"
-              : "כניסת הדגמה · סיסמה לשני המשתמשים: 1234"}
+              : "הדגמה מקומית בלבד · tshaharw@rassuly-eng.co.il · סיסמה 1234"}
           </p>
         </form>
         <small className="login-footer">RassulyAI · מערכת ניהול פרויקטים</small>

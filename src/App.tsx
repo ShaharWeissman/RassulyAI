@@ -14,6 +14,7 @@ import {
   submitLeaveRequest,
 } from "./data/cloudWorkspace";
 import { Icon } from "./components/ui";
+import { navigationFor } from "./data/navigation";
 import AppHeader from "./components/ui/AppHeader";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -81,6 +82,7 @@ export default function App() {
     : (worker?.id ?? "");
   const supervisor = worker?.id === "admin";
   const [switching, setSwitching] = useState(false);
+  const [directory, setDirectory] = useState(false);
   const [page, setPage] = useState("dashboard");
   const [projectId, setProjectId] = useState("");
   const [openIds, setOpenIds] = useState<string[]>([]);
@@ -262,6 +264,7 @@ export default function App() {
   const notify = (message = "השינויים נשמרו בהצלחה") =>
     setNotice(cloudEnabled ? "" : message);
   const navigate = (target: string) => {
+    setDirectory(false);
     if (switching) return;
     if (
       target === "dashboard" &&
@@ -348,6 +351,7 @@ export default function App() {
     }
   }
   const selectProjectModule = (target: string) => {
+    setDirectory(false);
     setModule(target);
     setNotice("");
     requestAnimationFrame(() => {
@@ -509,10 +513,18 @@ export default function App() {
       </a>
 
       <div className="main-shell">
+        {import.meta.env.VITE_ISOLATED_PREVIEW && <div role="status" style={{textAlign:"center",padding:6,background:"#fff3ce"}}>גרסת ניסיון · השינויים נשמרים בדפדפן בלבד</div>}
         <AppHeader
+          onDirectory={() => {
+            setDirectory(true);
+            window.scrollTo(0, 0);
+            requestAnimationFrame(() =>
+              document.getElementById("main-content")?.focus(),
+            );
+          }}
           worker={worker}
           page={page}
-          title={title}
+          title={directory ? "כל המסכים" : title}
           module={module}
           onProjectNavigate={selectProjectModule}
           onNavigate={(target) => {
@@ -546,6 +558,7 @@ export default function App() {
               /* Optional browser storage. */
             }
             setPreviews({});
+            setDirectory(false);
             setWorker(null);
             setPage("dashboard");
             setProjectId("");
@@ -555,7 +568,46 @@ export default function App() {
           }}
         />
         <main id="main-content" tabIndex={-1} inert={switching}>
-          <div className="content-wrap">
+          {directory && (
+            <section className="content-wrap screen-index">
+              <div className="page-heading">
+                <h1>כל המסכים</h1>
+                <button onClick={() => setDirectory(false)}>
+                  חזרה למסך הקודם
+                </button>
+              </div>
+              <div className="screen-groups">
+                {navigationFor(worker.id === "admin").map((group) => (
+                  <section className="panel padded" key={group.id}>
+                    <h2>{group.label}</h2>
+                    {group.items.map(({ id, label, target }) => {
+                      const unavailable =
+                        !target || ("module" in target && page !== "project");
+                      return (
+                        <button
+                          key={id}
+                          disabled={unavailable}
+                          onClick={() => {
+                            if (!target) return;
+                            if ("page" in target) navigate(target.page);
+                            else selectProjectModule(target.module);
+                          }}
+                        >
+                          {label}
+                          {unavailable && (
+                            <small>
+                              {target ? "בפרויקט פתוח" : "טרם זמין"}
+                            </small>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </section>
+                ))}
+              </div>
+            </section>
+          )}
+          <div hidden={directory} className="content-wrap">
             {import.meta.env.DEV && (
               <details className="development-view">
                 <summary>תצוגת פיתוח</summary>

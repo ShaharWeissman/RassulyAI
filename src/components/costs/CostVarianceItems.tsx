@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { CostVarianceItem } from "../../types";
 import { Badge, Field, Modal, Table } from "../ui";
 
@@ -24,7 +24,19 @@ export default function CostVarianceItems({
 }) {
   const [editing, setEditing] = useState<CostVarianceItem | "new">();
   const [filter, setFilter] = useState("");
-  const visible = items.filter((item) => !filter || item.approval === filter);
+  const [chapter, setChapter] = useState("");
+  const label = (item: CostVarianceItem) => item.chapter?.trim() || "ללא פרק";
+  const chapters = [...new Set(items.map(label))].sort((a, b) =>
+    a.localeCompare(b, "he", { numeric: true }),
+  );
+  const selected = chapters.includes(chapter) ? chapter : "";
+  const visible = items
+    .filter(
+      (item) =>
+        (!selected || label(item) === selected) &&
+        (!filter || item.approval === filter),
+    )
+    .sort((a, b) => chapters.indexOf(label(a)) - chapters.indexOf(label(b)));
   const total = (rows: CostVarianceItem[]) =>
     rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
   const current = editing === "new" ? undefined : editing;
@@ -45,6 +57,14 @@ export default function CostVarianceItems({
         </button>
       </div>
       <div className="cost-table-toolbar">
+        <Field label="פרק">
+          <select value={selected} onChange={(e) => setChapter(e.target.value)}>
+            <option value="">כל הפרקים</option>
+            {chapters.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </Field>
         <Field label="אישור מזמין">
           <select
             value={filter}
@@ -61,7 +81,7 @@ export default function CostVarianceItems({
           <strong>
             <bdi>
               {currency.format(
-                total(items.filter((item) => item.approval === "אושר")),
+                total(visible.filter((item) => item.approval === "אושר")),
               )}
             </bdi>
           </strong>
@@ -80,44 +100,51 @@ export default function CostVarianceItems({
           "פעולה",
         ]}
       >
-        {visible.map((item) => (
-          <tr key={item.id}>
-            <th scope="row">{item.code || "—"}</th>
-            <td>{item.chapter || "—"}</td>
-            <td>
-              {item.description}
-              {item.amount === null && (
-                <small className="cell-sub">טרם תומחר</small>
-              )}
-            </td>
-            <td className="money variance-plus">
-              {item.amount !== null && item.amount > 0 ? (
-                <bdi>{currency.format(item.amount)}</bdi>
-              ) : (
-                "—"
-              )}
-            </td>
-            <td className="money variance-minus">
-              {item.amount !== null && item.amount < 0 ? (
-                <bdi>{currency.format(item.amount)}</bdi>
-              ) : (
-                "—"
-              )}
-            </td>
-            <td>
-              <Badge>{item.approval}</Badge>
-            </td>
-            <td>{item.note || "—"}</td>
-            <td>
-              <button
-                type="button"
-                disabled={readOnly}
-                onClick={() => setEditing(item)}
-              >
-                עריכה
-              </button>
-            </td>
-          </tr>
+        {visible.map((item, i) => (
+          <Fragment key={item.id}>
+            {(!i || label(visible[i - 1]) !== label(item)) && (
+              <tr className="chapter-heading">
+                <th colSpan={8}>{label(item)}</th>
+              </tr>
+            )}
+            <tr>
+              <th scope="row">{item.code || "—"}</th>
+              <td>{item.chapter || "—"}</td>
+              <td>
+                {item.description}
+                {item.amount === null && (
+                  <small className="cell-sub">טרם תומחר</small>
+                )}
+              </td>
+              <td className="money variance-plus">
+                {item.amount !== null && item.amount > 0 ? (
+                  <bdi>{currency.format(item.amount)}</bdi>
+                ) : (
+                  "—"
+                )}
+              </td>
+              <td className="money variance-minus">
+                {item.amount !== null && item.amount < 0 ? (
+                  <bdi>{currency.format(item.amount)}</bdi>
+                ) : (
+                  "—"
+                )}
+              </td>
+              <td>
+                <Badge>{item.approval}</Badge>
+              </td>
+              <td>{item.note || "—"}</td>
+              <td>
+                <button
+                  type="button"
+                  disabled={readOnly}
+                  onClick={() => setEditing(item)}
+                >
+                  עריכה
+                </button>
+              </td>
+            </tr>
+          </Fragment>
         ))}
         {!visible.length && (
           <tr>

@@ -9,12 +9,14 @@ import { Icon } from "./index";
 import "../../styles/navigation.css";
 
 export default function TwoLevelNavigation({
+  onDirectory,
   admin,
   page,
   module,
   onNavigate,
   onProjectNavigate,
 }: {
+  onDirectory: () => void;
   admin: boolean;
   page: string;
   module: string;
@@ -25,13 +27,11 @@ export default function TwoLevelNavigation({
   const [expandedId, setExpandedId] = useState<string>();
   const nav = useRef<HTMLElement>(null);
   const secondary = useRef<HTMLDivElement>(null);
-  const allTrigger = useRef<HTMLButtonElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const hoverOpened = useRef<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const groups = navigationFor(admin);
   const expanded = groups.find((group) => group.id === expandedId);
-  const allOpen = expandedId === "all";
   const activeId =
     page === "project"
       ? "projects"
@@ -132,12 +132,9 @@ export default function TwoLevelNavigation({
         if (!event.currentTarget.contains(event.relatedTarget)) close();
       }}
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || (!expanded && !allOpen)) return;
+        if (event.key !== "Escape" || !expanded) return;
         event.preventDefault();
-        (allOpen
-          ? allTrigger.current
-          : buttons.current.get(expanded!.id)
-        )?.focus();
+        buttons.current.get(expanded.id)?.focus();
         close();
       }}
     >
@@ -207,48 +204,16 @@ export default function TwoLevelNavigation({
         ))}
       </div>
       <button
-        ref={allTrigger}
-        id={`${id}-all`}
         type="button"
         className="primary-navigation-trigger all-navigation-trigger"
-        aria-expanded={allOpen}
-        aria-controls={allOpen ? `${id}-secondary` : undefined}
-        onClick={() => toggle("all")}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown") return;
-          event.preventDefault();
-          open("all");
-          requestAnimationFrame(() =>
-            secondary.current
-              ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-              ?.focus(),
-          );
+        onClick={() => {
+          close();
+          onDirectory();
         }}
       >
         <Icon name="grid" size={16} />
         <span className="all-navigation-label">כל המסכים</span>
-        <span className="navigation-chevron" aria-hidden="true">
-          <Icon name="chevron-down" size={12} />
-        </span>
       </button>
-      {allOpen && (
-        <div
-          id={`${id}-secondary`}
-          ref={secondary}
-          className="secondary-navigation navigation-directory"
-          role="group"
-          aria-labelledby={`${id}-all`}
-        >
-          {groups.map((group) => (
-            <section className="navigation-directory-group" key={group.id}>
-              <h2>
-                <Icon name={group.icon} size={17} /> {group.label}
-              </h2>
-              {group.items.map(renderItem)}
-            </section>
-          ))}
-        </div>
-      )}
       {expanded && (
         <div
           id={`${id}-secondary`}

@@ -35,6 +35,7 @@ export default function OfficeStatusForm({
   onSave: (value: OfficeProjectStatus) => void;
   onCancel?: () => void;
 }) {
+  const initial = officeFinancials(project, costs, value);
   const [draft, setDraft] = useState(() => ({
     ...value,
     ...(scope === "manager"
@@ -48,8 +49,9 @@ export default function OfficeStatusForm({
     update_owner: value.update_owner || "לא נדרש",
     ...(scope === "general"
       ? {
-          budget: officeFinancials(project, costs, value).scope,
-          budget_mode: "manual" as const,
+          budget: initial.scope,
+          budget_source: initial.source,
+          budget_mode: initial.linked ? ("source" as const) : value.budget_mode,
         }
       : {}),
   }));
@@ -82,6 +84,7 @@ export default function OfficeStatusForm({
         if (busy || filePreview || (scope === "manager" && !admin)) return;
         const next = {
           ...draft,
+          ...(scope === "general" ? { budget: financial.scope } : {}),
           updated_at: statusToday(),
           status_version: 2 as const,
           manager_notes: admin ? draft.manager_notes : value.manager_notes,
@@ -179,6 +182,8 @@ export default function OfficeStatusForm({
                 setError("");
                 setDraft({
                   ...draft,
+                  budget_mode:
+                    e.target.value === "טבלת עלויות" ? "source" : "manual",
                   budget_source:
                     (e.target.value as FinancialScopeSource) || undefined,
                 });
@@ -193,7 +198,12 @@ export default function OfficeStatusForm({
               type="number"
               min="0"
               step="0.01"
-              value={draft.budget ?? ""}
+              readOnly={financial.linked}
+              value={
+                financial.linked
+                  ? (financial.scope ?? "")
+                  : (draft.budget ?? "")
+              }
               onChange={(event) =>
                 setDraft({
                   ...draft,
@@ -207,6 +217,14 @@ export default function OfficeStatusForm({
             />
             <small className="muted">{financial.origin}</small>
           </Field>
+          {draft.budget_source === "טבלת עלויות" && !financial.linked && (
+            <button
+              type="button"
+              onClick={() => setDraft({ ...draft, budget_mode: "source" })}
+            >
+              קישור מחדש לטבלת עלויות
+            </button>
+          )}
           {draft.budget_source &&
             !["אחר", "טבלת עלויות"].includes(draft.budget_source) && (
               <div className="full office-source-upload">
@@ -265,7 +283,7 @@ export default function OfficeStatusForm({
                         setDraft({
                           ...next,
                           budget: officeFinancials(project, costs, next).scope,
-                          budget_mode: "manual",
+                          budget_mode: "source",
                         });
                       }}
                     >
